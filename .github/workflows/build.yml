@@ -1,0 +1,35 @@
+name: Build Roguathia
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+
+      - name: Compile JavaScript
+        run: |
+          mkdir -p dist/js
+          ./node_modules/.bin/browserify src/js/init.js --full-paths -t babelify -o /tmp/roguathia.js
+          ./node_modules/.bin/ng-annotate -a -o dist/js/main.min.js /tmp/roguathia.js
+          test -s dist/js/main.min.js
+
+      - name: Upload compiled game code
+        uses: actions/upload-artifact@v6
+        with:
+          name: roguathia-build
+          path: dist/js/main.min.js
