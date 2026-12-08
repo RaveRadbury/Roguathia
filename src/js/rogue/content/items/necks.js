@@ -11,7 +11,7 @@ export class Necklace extends Neck {}
 @rarity(5)
 @material(Materials.Iron)
 export class AmuletOfProtection extends Neck {
-  Protection() { return this.buc * -2; }
+  Protection() { return this.buc * 2; }
 }
 
 @rarity(1)

@@ -21,7 +21,7 @@ export default class Profession {
       .keys()
       .value()
       .forEach(key => {
-        const val = loadValue(null, this.config[key]);
+        const val = loadValue(null, this.config.levelUp[key]);
         this[key] += val;
       });
   }

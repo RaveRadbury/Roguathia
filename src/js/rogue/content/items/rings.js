@@ -106,8 +106,8 @@ export class RingOfWarning extends Ring {
 @rarity(1)
 @material(Materials.Copper)
 export class RingOfRegeneration extends Ring {
-  hpRegen() { return -3 * this.buc; }
-  mpRegen() { return -3 * this.buc; }
+  regenHp() { return -3 * this.buc; }
+  regenMp() { return -3 * this.buc; }
 }
 
 // endregion

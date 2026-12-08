@@ -20,8 +20,8 @@ const conducts = [
   { check: (player) => player.hasTrait('Stealth'), affirmMessage: 'You %were stealthy.' },
   { check: (player) => player.hasTrait('Invisible'), affirmMessage: 'You %were invisible.' },
   { check: (player) => player.hasTrait('SeeInvisible'), affirmMessage: 'You %could see invisible.' },
-  { check: (player) => player.getSpeed() > Settings.game.baseSpeed, affirmMessage: 'You %were fast.' },
-  { check: (player) => player.getSpeed() < Settings.game.baseSpeed, affirmMessage: 'You %were slow.' },
+  { check: (player) => player.getSpeed() > Settings.game.defaultStats.attributes.speed, affirmMessage: 'You %were fast.' },
+  { check: (player) => player.getSpeed() < Settings.game.defaultStats.attributes.speed, affirmMessage: 'You %were slow.' },
 
   { check: (player) => player.hasTrait('PoisonResistance'), affirmMessage: 'You %were poison resistant.' },
   { check: (player) => player.hasTrait('ShockResistance'), affirmMessage: 'You %were shock resistant.' },
@@ -35,9 +35,9 @@ const conducts = [
   { check: (player) => player.hasBehavior('Seduced'), affirmMessage: 'You %were seduced.' },
 
   // alignment
-  { check: (player) => player.getAlign() === 0, affirmMessage: 'You %were neutral.' },
-  { check: (player) => player.getAlign() < 0, affirmMessage: 'You %were evil.' },
-  { check: (player) => player.getAlign() > 0, affirmMessage: 'You %were good.' },
+  { check: (player) => player.getAlign() === 'Neutral', affirmMessage: 'You %were neutral.' },
+  { check: (player) => player.getAlign() === 'Evil', affirmMessage: 'You %were evil.' },
+  { check: (player) => player.getAlign() === 'Good', affirmMessage: 'You %were good.' },
 
   // you probably always see this
   { check: (player) => player.hp.atMin(), affirmMessage: 'You died.' }

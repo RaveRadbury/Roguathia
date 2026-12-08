@@ -24,7 +24,7 @@ export class OrcishBow extends Hands {
 @rarity(25)
 @material(Materials.Wood)
 @twoHanded
-@ranged({ ammo: ['rock', 'flint stone'], damageBoost: '1d2' })
+@ranged({ ammo: ['rock', 'flintstone'], damageBoost: '1d2' })
 export class Sling extends Hands {
   constructor(opts = {}) {
     _.extend(opts, {
