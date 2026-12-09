@@ -7,7 +7,7 @@ import { rarity } from '../../constants/decorators';
 @rarity(50)
 export class Healing extends Potion {
   constructor(opts = {}) {
-    _.extend(opts, { charges: '1d1', healRoll: '4d4', autoRemove: true });
+    _.defaults(opts, { charges: '1d1', healRoll: '4d4', autoRemove: true });
     super(opts);
   }
   use(entity) {
@@ -19,7 +19,7 @@ export class Healing extends Potion {
 @rarity(5)
 export class ExtraHealing extends Potion {
   constructor(opts = {}) {
-    _.extend(opts, { charges: '1d1', healRoll: '8d4', autoRemove: true });
+    _.defaults(opts, { charges: '1d1', healRoll: '8d4', autoRemove: true });
     super(opts);
   }
   use(entity) {
