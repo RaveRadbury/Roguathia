@@ -101,13 +101,13 @@ export default class World {
 
   // region Tile functions
   getTile(x, y, z) {
-    if(z < 0 || z > this.tiles.length ||
-      x < 0 || x >= this.tiles[z].length ||
-      y < 0 || y >= this.tiles[z][x].length) {
-      return badTile;
-    }
+    const floor = this.tiles[z];
+    if(!floor) return badTile;
 
-    return this.tiles[z][x][y];
+    const column = floor[x];
+    if(!column) return badTile;
+
+    return column[y] || badTile;
   }
 
   placeNewTile(tileProto, x, y, z) {
@@ -140,7 +140,7 @@ export default class World {
     // line these tiles up with the numpad
     for(let newY = y + radius; newY >= y - radius; newY--) {
       for(let newX = x - radius; newX <= x + radius; newX++) {
-        const tile = this.tiles[z][newX][newY];
+        const tile = this.getTile(newX, newY, z);
         tiles.push(tile);
       }
     }
@@ -152,9 +152,9 @@ export default class World {
     const tiles = [];
 
     const lowerX = Math.max(x - radius, 0);
-    const upperX = Math.min(x + radius, this.width);
+    const upperX = Math.min(x + radius, this.width - 1);
     const lowerY = Math.max(y - radius, 0);
-    const upperY = Math.min(y + radius, this.height);
+    const upperY = Math.min(y + radius, this.height - 1);
 
     for(let newX = lowerX; newX <= upperX; newX++) {
       for(let newY = lowerY; newY <= upperY; newY++) {
@@ -209,12 +209,12 @@ export default class World {
   }
   
   moveItem(item, x, y, z) {
-    this.ensureLocation(x, y, z, 'items', []);
-    
-    if(item.x && item.y && item.z) {
+    if(item.x != null && item.y != null && item.z != null) {
       this.removeItem(item);
     }
-    
+
+    this.ensureLocation(x, y, z, 'items', []);
+
     item.x = x;
     item.y = y;
     item.z = z;
@@ -265,9 +265,9 @@ export default class World {
     const entities = [];
     
     const lowerX = Math.max(x - radius, 0);
-    const upperX = Math.min(x + radius, this.width);
+    const upperX = Math.min(x + radius, this.width - 1);
     const lowerY = Math.max(y - radius, 0);
-    const upperY = Math.min(y + radius, this.height);
+    const upperY = Math.min(y + radius, this.height - 1);
     
     for(let newX = lowerX; newX <= upperX; newX++) {
       for(let newY = lowerY; newY <= upperY; newY++) {

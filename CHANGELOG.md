@@ -1,3 +1,23 @@
+<a name="0.3.7"></a>
+## 0.3.7 (2026-12-08)
+
+### Bug Fixes
+
+* **ai:** monsters now select living targets on their own dungeon floor.
+* **ai:** hearing-based pursuit now replaces invalid or deceased targets.
+* **ai:** adventurers continue searching for loot and stairs after all rooms have been explored.
+* **ai:** obsolete loot destinations are removed from exploration targets.
+* **ai:** adventurers respect temporary pickup restrictions when targeting items.
+* **ai:** reaching a destination no longer causes unnecessary random movement.
+* **ai:** reaching a room's center now properly marks it as explored.
+* **ai:** cached exploration paths are cleared when descending to another floor.
+* **ai:** failed movement attempts now correctly trigger fallback movement.
+* **ai:** unsuccessful movement no longer generates footsteps or changes directional persistence.
+* **world:** relocating items on the first dungeon floor no longer leaves stale item references.
+* **world:** tile retrieval now safely handles out-of-bounds coordinates.
+* **world:** neighboring tile retrieval and range calculations now respect map boundaries.
+
+
 <a name="0.3.6"></a>
 ## 0.3.6 (2026-12-08)
 
@@ -108,8 +128,6 @@ Development resumes after an extended hiatus, with an initial focus on repairing
 * **build:** version metadata is now generated automatically during compilation.
 * **project:** corrected package license metadata to reflect the existing LGPLv3 license.
 * **project:** resumed active maintenance with RaveRadbury as a contributor.
-
-
 
 
 <a name="0.2.17"></a>

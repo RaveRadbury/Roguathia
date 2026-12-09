@@ -10,7 +10,7 @@ const isTargetBad = (me) => {
 // retarget and find a new player to attack
 const targetNewPlayer = (me) => {
   if(isTargetBad(me)) {
-    me.setTarget(_(GameState.players).reject(player => player.hp.atMin()).sample());
+    me.setTarget(_(GameState.players).filter(player => !player.hp.atMin() && player.z === me.z).sample());
   }
 
   if(!me.target) return false; // they can wait, you may come back
@@ -71,11 +71,12 @@ class SeeksTargetViaHearingBehavior extends Behavior {
     return false;
   }
   hear(me, potentialTarget) {
+    if(potentialTarget.hp.atMin() || potentialTarget.z !== me.z) return;
+
     const distBetweenTarget = me.distBetween(potentialTarget);
     if(distBetweenTarget > this.range) return;
-    if(!me.target) {
-      me.setTarget(potentialTarget);
-    } else if(distBetweenTarget < me.distBetween(me.target)) {
+
+    if(isTargetBad(me) || distBetweenTarget < me.distBetween(me.target)) {
       me.setTarget(potentialTarget);
     }
   }
@@ -144,51 +145,75 @@ class ExploresDungeonBehavior extends Behavior {
   }
 
   act(me) {
-
     if(!me._path) return;
 
     if(!this.targets.length) {
       this.buildListOfTargets(me);
     }
 
-    // take a random step if you've explored everything
-    if(_.all(this.targets, room => room.isExplored)) {
+    // Remove obsolete loot targets.
+    this.targets = _.filter(this.targets, target => {
+      if(target.isRoom) return true;
+      if(target.z !== me.z) return false;
+
+      if(target.constructor.name === 'StairsDown') {
+        return me.z !== GameState.world.depth - 1;
+      }
+
+      const items = GameState.world.getItemsAt(target.x, target.y, me.z);
+      return _.some(items, item =>
+        !item._canPickUpTurn || item._canPickUpTurn <= me.currentTurn);
+    });
+
+    const meSight = me.getSight();
+
+    this.stairsInRange = GameState.world.getValidTilesInRange(
+      me.x, me.y, me.z, meSight,
+      tile => tile.constructor.name === 'StairsDown'
+    )[0];
+
+    if(this.stairsInRange && me.z !== GameState.world.depth - 1) {
+      this.addTarget([this.stairsInRange]);
+    }
+
+    const tilesWithItems = GameState.world.getValidTilesInRange(
+      me.x, me.y, me.z, meSight, tile => {
+        const items = GameState.world.getItemsAt(tile.x, tile.y, me.z);
+
+        return _.some(items, item =>
+          !item._canPickUpTurn || item._canPickUpTurn <= me.currentTurn);
+      }
+    );
+
+    this.addTarget(tilesWithItems);
+
+    const nextTarget = _.find(this.targets, target => !target.isExplored);
+
+    if(!nextTarget) {
       me.stepRandomly();
       return;
     }
 
-    const meSight = me.getSight();
-
-    // check for stairs down but only if you're not on the last floor (because those stairs down don't do anything if they're there)
-    this.stairsInRange = GameState.world.getValidTilesInRange(me.x, me.y, me.z, meSight, tile => tile.constructor.name === 'StairsDown')[0];
-    if(this.stairsInRange && GameState.currentFloor !== GameState.world.depth-1) this.addTarget([this.stairsInRange]);
-
-    const tilesWithItems = GameState.world.getValidTilesInRange(me.x, me.y, me.z, meSight, tile => {
-      const items = GameState.world.getItemsAt(tile.x, tile.y, me.z);
-      return items && items.length > 0;
-    });
-
-    this.addTarget(tilesWithItems);
-
-    const nextTarget = _.find(this.targets, t => !t.isExplored);
     this.target = { x: nextTarget.x, y: nextTarget.y };
 
-    if(!this.lastTarget || this.lastTarget && !_.isEqual(this.target, this.lastTarget)) {
+    if(!this.pathToTarget || !_.isEqual(this.target, this.lastTarget)) {
       this.rebuildPathToTarget(me);
     }
 
     this.lastTarget = this.target;
 
-    // no valid path to target.. try wandering around?
-    if(!me.stepTowards(this.target, this.pathToTarget)) {
-      me.stepRandomly();
+    if(me.x !== this.target.x || me.y !== this.target.y) {
+      if(!me.stepTowards(this.target, this.pathToTarget)) {
+        me.stepRandomly();
+      }
     }
 
-    // if we hit the spot we're supposed to hit, clear some stuff up.
     if(this.target.x === me.x && this.target.y === me.y) {
-      this.checkForRoomActivity(me);
-      const targetItem = this.findMatchingTarget();
-      if(!targetItem.isRoom) this.removeTarget(targetItem);
+      if(nextTarget.isRoom) {
+        nextTarget.isExplored = true;
+      } else {
+        this.removeTarget(nextTarget);
+      }
     }
   }
 
@@ -197,6 +222,10 @@ class ExploresDungeonBehavior extends Behavior {
   }
 
   descend(me) {
+    this.target = null;
+    this.lastTarget = null;
+    this.pathToTarget = null;
+    this.stairsInRange = null;
     this.buildListOfTargets(me);
   }
 }

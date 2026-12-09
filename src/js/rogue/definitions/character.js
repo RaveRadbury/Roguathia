@@ -468,7 +468,9 @@ export default class Character extends Entity {
   // region Movement (pathfinding, stepping)
   stepRandomly() {
     const tiles = GameState.world.getAllTilesInRange(this.x, this.y, this.z, 1);
-    const validTiles = _.map(tiles, (tile, i) => GameState.world.isTileEmpty(tile.x, tile.y, tile.z) ? i+1 : null); // 1-9 instead of 0-8
+    const validTiles = _.map(tiles, (tile, i) =>
+      tile.glyph.key && GameState.world.isTileEmpty(tile.x, tile.y, tile.z)
+        ? i + 1 : null);
     let direction = _(validTiles).compact().sample() - 1; // adjustment for array
     let newTile = tiles[direction]; // default to a random tile
 
@@ -479,75 +481,54 @@ export default class Character extends Entity {
       newTile = tiles[direction];
     }
 
-    if(!newTile) return; // surrounded
-    this.move(newTile);
+    if(!newTile || !this.move(newTile)) return false; // surrounded
+
     this.lastDirection = direction;
     this.doBehavior('step');
+    return true;
   }
 
-  stepTowards(target, basePath = target._path) {
+  stepTowards(target, basePath = target && target._path) {
+    if(!target || !basePath) return false;
+    if(target.z != null && target.z !== this.z) return false;
 
-    // first check if it's just a coordinate pair
-    if(_.keys(target).length > 2 && !this.canSee(target)) {
+    if(target.hp && !this.canSee(target)) {
       return this.stepRandomly();
     }
 
     const path = [];
-    const addPath = (x, y) => path.push({ x, y });
-    basePath.compute(this.x, this.y, addPath);
+    basePath.compute(this.x, this.y, (x, y) => path.push({ x, y }));
 
     path.shift();
-    const step = path[0];
-    if(!step) return false;
+    if(!path.length) return false;
 
-    const blockingEntityInfo = (path) => {
-      let entity = null;
-      let step = null;
-      _.each(path, (newStep, i) => {
-        const testEntity = GameState.world.getEntity(newStep.x, newStep.y, this.z);
-        if(testEntity && !this.canAttack(testEntity)) {
-          entity = testEntity;
-          step = i;
-          return false;
-        }
-      });
-      return { entity, step };
-    };
+    const isBlocked = route => _.some(route, step => {
+      const entity = GameState.world.getEntity(step.x, step.y, this.z);
+      return entity && !this.canAttack(entity);
+    });
 
-    const mainBlockingInfo = blockingEntityInfo(path);
+    let chosenPath = path;
 
-    // the main path is blocked
-    if(mainBlockingInfo.entity) {
+    if(isBlocked(path)) {
       const altPath = this.getAlternatePathTo(target);
 
-      // no alternate path could be generated
-      if(!altPath) {
-        this.moveTo(step.x, step.y);
-        return true;
+      if(altPath) {
+        if(!isBlocked(altPath)) {
+          chosenPath = altPath;
+        } else {
+          chosenPath = _.min([path, altPath], route => route.length);
+        }
       }
-
-      const altBlockingInfo = blockingEntityInfo(altPath);
-
-      // both are blocked, take the shortest path
-      if(mainBlockingInfo.entity && altBlockingInfo.entity) {
-        const newPath = _.min([path, altPath], (testPath) => testPath.length);
-        const newStep = newPath.shift();
-        this.moveTo(newStep.x, newStep.y);
-
-      // the alt path isn't blocked, take that
-      } else {
-        const newStep = altPath.shift();
-        this.moveTo(newStep.x, newStep.y);
-      }
-
-    // no blockers, keep moving on
-    } else {
-      this.moveTo(step.x, step.y);
     }
+
+    const step = chosenPath[0];
+
+    if(!this.moveTo(step.x, step.y)) return false;
 
     this.doBehavior('step');
     return true;
   }
+
 
   getAlternatePathTo(target) {
     const canPass = (x, y) => {
