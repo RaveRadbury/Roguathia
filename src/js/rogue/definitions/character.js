@@ -86,6 +86,10 @@ export default class Character extends Entity {
     }
   }
 
+    this.xp.max = this.calcLevelXp(this.level);
+    this.hp.toMax();
+    this.mp.toMax();
+
   // region Static functions
   calcLevelXp(level) {
     return 20 * Math.pow(2, level);
@@ -454,7 +458,7 @@ export default class Character extends Entity {
     let direction = _(validTiles).compact().sample() - 1; // adjustment for array
     let newTile = tiles[direction]; // default to a random tile
 
-    if(this.lastDirection) {
+    if(this.lastDirection !== undefined && this.lastDirection !== null) {
       const probs = calc(this.lastDirection + 1); // adjust for array
       const choices = _(validTiles).map(tileIndex => tileIndex ? [tileIndex, probs[tileIndex]] : null).compact().zipObject().value();
       direction = parseInt(ROT.RNG.getWeightedValue(choices)) - 1;
@@ -474,7 +478,7 @@ export default class Character extends Entity {
       return this.stepRandomly();
     }
 
-    const path = [];
+    const step = path[0];
     const addPath = (x, y) => path.push({ x, y });
     basePath.compute(this.x, this.y, addPath);
 
@@ -544,8 +548,7 @@ export default class Character extends Entity {
     astar.compute(this.x, this.y, (x, y) => path.push({ x, y }));
 
     path.shift();
-    const step = path.shift();
-    if(!step) return null;
+    if(!path.length) return null;
     return path;
   }
 
@@ -609,11 +612,11 @@ export default class Character extends Entity {
 
   // region Levelup/XP functions
   calcLevelHpBonus() {
-    return Roll(this.professionInst.config.hp) + this.calcStatBonus('con');
+    return this.rollOrAdd((this.professionInst.config.levelUp || {}).hp) + this.calcStatBonus('con');
   }
 
   calcLevelMpBonus() {
-    return Roll(this.professionInst.config.mp) + this.calcStatBonus('int');
+    return this.rollOrAdd((this.professionInst.config.levelUp || {}).mp) + this.calcStatBonus('int');
   }
 
   gainXp(number) {
