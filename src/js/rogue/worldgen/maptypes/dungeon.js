@@ -31,7 +31,7 @@ export default class Dungeon extends Generator {
     const rooms = digger.getRooms();
 
     if(rooms.length < 2) {
-      Log('DungeonGenerator', 'Only one room was generated, this is probably a rare bug.');
+      return null;
     }
 
     // handle room outlines and doors

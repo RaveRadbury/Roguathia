@@ -1,3 +1,38 @@
+<a name="0.3.10"></a>
+## 0.3.10 (2026-12-09)
+
+### Bug Fixes
+
+* **items:** cursed equipped items can no longer be dropped without being unequipped.
+* **items:** manual equipment changes now properly transfer items out of inventory.
+* **items:** repeated equipment and inventory operations no longer create duplicate item references.
+* **items:** dropped-item pickup restrictions now apply only to the original owner.
+* **items:** failed ground-item removal no longer results in successful pickup.
+* **combat:** seduction respects equipment removal restrictions and reports successful drops correctly.
+* **combat:** projectile resolution releases engine locks even when callbacks fail.
+* **combat:** delayed attacks from deceased attackers are discarded.
+* **rogue:** lethal starting equipment now resolves after character initialization.
+* **rogue:** dead characters no longer continue executing ordinary turn behaviors or spawning monsters.
+* **rogue:** adventurers are constructed at their actual starting coordinates.
+* **game:** previous games are cleaned up before their state is discarded.
+* **game:** keyboard event listeners are properly removed during cleanup.
+* **game:** delayed operations are now associated with their originating game.
+* **game:** pending timers and loading-screen intervals are cleaned up between runs.
+* **game:** early victories and deaths are no longer overwritten by the initial dungeon screen transition.
+* **world:** dungeon floors now reserve four validated party arrival positions during generation.
+* **world:** invalid dungeon layouts are regenerated before entering the world.
+* **world:** dungeon generation no longer attempts to place staircases in nonexistent rooms.
+* **world:** initial adventurer placement and party descent now use reserved arrival positions.
+* **world:** unexpected occupants of reserved arrival positions are relocated when sufficient space exists.
+* **world:** the special altar of Selyk floor now uses the same arrival validation as ordinary dungeon floors.
+* **ai:** failed staircase interactions no longer necessarily consume the entire turn.
+
+### Development
+
+* **game:** introduced game-owned delayed callbacks to isolate successive runs.
+* **world:** introduced bounded map-generation retries to enforce party arrival requirements.
+
+
 <a name="0.3.9"></a>
 ## 0.3.9 (2026-12-09)
 

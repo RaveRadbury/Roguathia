@@ -26,20 +26,35 @@ export default class Game {
     this.currentScreen = null;
 
     this.listeners = {};
+    this.timers = [];
 
     const bindToScreen = (event) => {
-      const listener = window.addEventListener(event, (e) => {
+      const listener = (e) => {
         if(this.currentScreen === null) return;
-        
-        this.currentScreen.handleInput(event, e);
-      });
 
+        this.currentScreen.handleInput(event, e);
+      };
+
+      window.addEventListener(event, listener);
       this.listeners[event] = listener;
     };
     
     _.each(['keydown', 'keypress'], (event) => bindToScreen(event));
   }
   
+  defer(callback, delay) {
+    const timer = setTimeout(() => {
+      this.timers = _.without(this.timers, timer);
+
+      if(GameState.game !== this) return;
+
+      callback();
+    }, delay);
+
+    this.timers.push(timer);
+    return timer;
+  }
+
   refresh() {
     if(!this.display) return;
     this.display.clear();
@@ -106,10 +121,7 @@ export default class Game {
 
     GameState.world = new World();
     GameState.world.generateWorld({ depth: GameState.upgrades.depth, height: GameState.upgrades.squarity, width: GameState.upgrades.squarity });
-    const zeroStartStairs = GameState.world.stairs[0].up;
-    
-    const playerLocations = GameState.world.getValidTilesInRange(
-      zeroStartStairs[0], zeroStartStairs[1], 0, 2, (tile) => tile.glyph.key === '.'
+    const playerLocations = GameState.world.stairs[0].arrival;
     );
 
     if(GameState.players.length > 0) {
@@ -119,10 +131,13 @@ export default class Game {
     const spawnedPlayers = Math.min(4, Math.max(1, GameState.extra.players));
 
     for(let i = 0; i < spawnedPlayers; i++) {
-      const startTile = playerLocations.shift();
-      const player = new Player(0, 0, 0, { template: GameState.templates[i] || {} });
+      const [x, y] = playerLocations[i];
 
-      GameState.world.moveEntity(player, startTile.x, startTile.y, 0);
+      const player = new Player(
+        x, y, 0,
+        { template: GameState.templates[i] || {} }
+      );
+
       GameState.players.push(player);
     }
 
@@ -132,21 +147,31 @@ export default class Game {
     this.engine.start();
     GameState.emit('start');
     
-    setTimeout(() => {
-      if(this.currentScreen.name === 'DeadScreen') return; // turn 1 death (you spawned with an amulet of strangulation, etc)
+    this.defer(() => {
+      if(this.currentScreen.name !== 'LoadScreen') return;
+
       this.switchScreen(SingleGameScreen);
       if(GameState.players.length > 1) this.changeSplitScreen();
     }, 100);
   }
 
   cleanUp() {
+    _.each(this.timers, timer => clearTimeout(timer));
+    this.timers = [];
+
+    if(this.currentScreen) {
+      this.currentScreen.exit(this.display);
+    }
+
     this.display._data = null;
     this.display = null;
     this.currentScreen = null;
     this.scheduler = null;
     this.engine = null;
 
-    _.each(['keydown', 'keypress'], event => window.removeEventListener(event, this.listeners[event]));
+    _.each(['keydown', 'keypress'], event =>
+      window.removeEventListener(event, this.listeners[event]));
+
     this.listeners = null;
   }
 }

@@ -24,18 +24,79 @@ export default class World {
   }
 
   setMapAt(floor, i) {
+    if(!floor) return false;
+
     const { map, mapName, rooms, shortMapName, stairs } = floor;
+    const [upStairs, downStairs] = stairs;
+
+    if(!upStairs ||
+       !(map[upStairs.x][upStairs.y] instanceof Tiles.StairsUp)) {
+      return false;
+    }
+
+    // Locate the room containing the arrival staircase.
+    const arrivalRoom = _.find(rooms, room =>
+      upStairs.x >= room.getLeft() &&
+      upStairs.x <= room.getRight() &&
+      upStairs.y >= room.getTop() &&
+      upStairs.y <= room.getBottom()
+    );
+
+    if(!arrivalRoom) return false;
+
+    const candidates = [];
+
+    for(let x = arrivalRoom.getLeft(); x <= arrivalRoom.getRight(); x++) {
+      for(let y = arrivalRoom.getTop(); y <= arrivalRoom.getBottom(); y++) {
+        const tile = map[x][y];
+
+        if(tile instanceof Tiles.DungeonFloor && !tile.isDense()) {
+          candidates.push(tile);
+        }
+      }
+    }
+
+    // Reject floors without enough arrival space.
+    if(candidates.length < 4) return false;
+
+    const arrival = _(candidates)
+      .sortBy(tile =>
+        Math.pow(tile.x - upStairs.x, 2) +
+        Math.pow(tile.y - upStairs.y, 2))
+      .take(4)
+      .map(tile => [tile.x, tile.y])
+      .value();
+
     this.tiles[i] = map;
     this.tiles[i].mapName = mapName;
     this.tiles[i].shortMapName = shortMapName;
     this.tiles[i].rooms = rooms;
-    const [upStairs, downStairs] = stairs;
 
-    this.stairs[i] = {};
-    if(upStairs) this.stairs[i].up = [upStairs.x, upStairs.y];
-    if(downStairs) this.stairs[i].down = [downStairs.x, downStairs.y];
+    this.stairs[i] = {
+      up: [upStairs.x, upStairs.y],
+      arrival: arrival
+    };
+
+    if(downStairs) {
+      this.stairs[i].down = [downStairs.x, downStairs.y];
+    }
 
     this.placeItemsOnMap(i);
+    return true;
+  }
+
+  generateMapAt(generator, opts) {
+    for(let attempt = 0; attempt < 20; attempt++) {
+      const floor = generator.generate(opts);
+
+      if(this.setMapAt(floor, opts.z)) {
+        return true;
+      }
+    }
+
+    throw new Error(
+      `Could not generate valid dungeon floor ${opts.z + 1}.`
+    );
   }
   
   generateWorld(opts = {}) {
@@ -49,7 +110,7 @@ export default class World {
     
     for(let i = 0; i < depth; i++) {
       const genOpts = { w: width, h: height, z: i };
-      this.setMapAt(Dungeon.generate(genOpts), i);
+      this.generateMapAt(Dungeon, genOpts);
     }
 
     if(GameState.winCondition.mapAdditions()) {
@@ -232,6 +293,54 @@ export default class World {
     this.moveItem(item, tile.x, tile.y, z);
   }
   // endregion
+
+    prepareArrival(z, count) {
+    const reservation = this.stairs[z].arrival;
+    const positions = reservation.slice(0, count);
+
+    if(positions.length < count) return null;
+
+    const blockers = [];
+
+    for(const position of positions) {
+      const [x, y] = position;
+      const tile = this.getTile(x, y, z);
+
+      if(!tile.glyph.key || tile.isDense()) return null;
+
+      const occupant = this.getEntity(x, y, z);
+
+      if(occupant) blockers.push(occupant);
+    }
+
+    // Normal descent needs no further processing.
+    if(!blockers.length) return positions;
+
+    // Displace unexpected occupants away from reserved tiles.
+    const available = _.filter(_.flatten(this.tiles[z]), tile =>
+      tile &&
+      this.isTileEmpty(tile.x, tile.y, z) &&
+      !_.some(reservation, position =>
+        position[0] === tile.x && position[1] === tile.y)
+    );
+
+    if(available.length < blockers.length) return null;
+
+    for(const blocker of blockers) {
+      const nearest = _.min(available, tile =>
+        Math.pow(tile.x - blocker.x, 2) +
+        Math.pow(tile.y - blocker.y, 2)
+      );
+
+      if(!this.moveEntity(blocker, nearest.x, nearest.y, z)) {
+        return null;
+      }
+
+      _.pull(available, nearest);
+    }
+
+    return positions;
+  }
 
   // region Entity functions
   moveEntity(entity, x, y, z) {

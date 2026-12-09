@@ -8,6 +8,7 @@ import MonsterSpawner from '../worldgen/monster-spawner';
 import * as Behaviors from '../content/behaviors/_all';
 import Factions from '../constants/factions';
 import { Entities as Glyphs } from '../constants/glyphs';
+import Log from '../lib/logger';
 
 export default class Player extends Character {
   
@@ -62,15 +63,25 @@ export default class Player extends Character {
   act() {
     if(GameState.game.checkWin()) return;
 
-    const engine = GameState.game.engine;
+    const game = GameState.game;
+    const engine = game.engine;
     engine.lock();
 
-    const livingPlayers = _.reject(GameState.players, (player) => player.hp.atMin());
+    const livingPlayers = _.reject(
+      GameState.players,
+      player => player.hp.atMin()
+    );
 
     if(!GameState.manualMove) {
-      super.act();
-      setTimeout(function() { engine.unlock(); }, Settings.game.turnDelay/livingPlayers.length);
+      try {
+        super.act();
+      } finally {
+        game.defer(() => engine.unlock(),
+          Settings.game.turnDelay / Math.max(1, livingPlayers.length));
+      }
     }
+
+    if(this.hp.atMin()) return;
 
     this._path = this.rebuildPathingMap();
     
@@ -134,54 +145,29 @@ export default class Player extends Character {
 
     if(newFloor >= world.depth) return false;
 
-    const stairs = world.stairs[newFloor] &&
-      world.stairs[newFloor].up;
-
-    if(!stairs) return false;
-
     const livingPlayers = _.reject(
       GameState.players,
       player => player.hp.atMin()
     );
 
-    const arrivalTiles = [];
-    const visited = {};
-    const queue = [
-      world.getTile(stairs[0], stairs[1], newFloor)
-    ];
+    const positions = world.prepareArrival(
+      newFloor, livingPlayers.length
+    );
 
-    // Find enough reachable arrival tiles for the entire party.
-    while(queue.length && arrivalTiles.length < livingPlayers.length) {
-      const tile = queue.shift();
+    if(!positions) {
+      if(GameState.failedDescentFloor !== newFloor) {
+        GameState.failedDescentFloor = newFloor;
 
-      if(!tile.glyph.key || tile.isDense()) continue;
-
-      const key = `${tile.x},${tile.y}`;
-
-      if(visited[key]) continue;
-      visited[key] = true;
-
-      if(world.isTileEmpty(tile.x, tile.y, newFloor)) {
-        arrivalTiles.push(tile);
+        Log('World',
+          `Invalid arrival reservation on floor ${newFloor + 1}.`);
       }
 
-      const neighbors = world.getAllTilesInRange(
-        tile.x, tile.y, newFloor, 1
-      );
-
-      _.each(neighbors, neighbor => {
-        if(neighbor.glyph.key && !neighbor.isDense()) {
-          queue.push(neighbor);
-        }
-      });
+      return false;
     }
 
-    // Do not descend if the entire party cannot arrive safely.
-    if(arrivalTiles.length < livingPlayers.length) return false;
-
     _.each(livingPlayers, (player, i) => {
-      const tile = arrivalTiles[i];
-      world.moveEntity(player, tile.x, tile.y, newFloor);
+      const [x, y] = positions[i];
+      world.moveEntity(player, x, y, newFloor);
     });
 
     GameState.currentFloor = newFloor;
@@ -193,8 +179,10 @@ export default class Player extends Character {
 
     world.descend();
     GameState.emit('descend');
+
     return true;
   }
+
   
   ascend() {
     GameState.currentFloor--;

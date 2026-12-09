@@ -161,8 +161,7 @@ class ExploresDungeonBehavior extends Behavior {
       }
 
       const items = GameState.world.getItemsAt(target.x, target.y, me.z);
-      return _.some(items, item =>
-        !item._canPickUpTurn || item._canPickUpTurn <= me.currentTurn);
+      return _.some(items, item => item.canPickUp(me));
     });
 
     const meSight = me.getSight();
@@ -180,8 +179,7 @@ class ExploresDungeonBehavior extends Behavior {
       me.x, me.y, me.z, meSight, tile => {
         const items = GameState.world.getItemsAt(tile.x, tile.y, me.z);
 
-        return _.some(items, item =>
-          !item._canPickUpTurn || item._canPickUpTurn <= me.currentTurn);
+        return _.some(items, item => item.canPickUp(me));
       }
     );
 

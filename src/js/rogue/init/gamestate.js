@@ -66,12 +66,27 @@ class GameState extends EventEmitter2 {
 const exportedState = window.GameState = new GameState();
 
 export const FreshGame = () => {
+  if(exportedState.world) {
+    exportedState.world.cleanUp();
+  }
+
+  if(exportedState.players) {
+    _.each(exportedState.players, player => player.cleanUp());
+  }
+
+  if(exportedState.game) {
+    exportedState.game.cleanUp();
+  }
+
   for(const key in exportedState) {
-    if(!exportedState.hasOwnProperty(key) || _.contains(['_events', 'newListener'], key)) continue;
+    if(!exportedState.hasOwnProperty(key) ||
+       _.contains(['_events', 'newListener'], key)) continue;
+
     delete exportedState[key];
   }
 
   exportedState.reset();
 };
+
 
 export default exportedState;

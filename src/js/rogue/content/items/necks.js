@@ -24,9 +24,13 @@ export class AmuletOfTelepathy extends Neck {
 @material(Materials.Iron)
 export class AmuletOfStrangulation extends Neck {
   equip(player) {
+    if(player.currentTurn === 0) {
+      player._pendingStrangulation = true;
+      return;
+    }
+
     player.die({ name: 'amulet of strangulation' });
   }
-}
 
 @rarity(1)
 @material(Materials.Iron)

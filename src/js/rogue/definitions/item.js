@@ -72,6 +72,11 @@ export class Item extends Abstract {
     return name;
   }
 
+  canPickUp(owner) {
+    return this._droppedBy !== owner.__id ||
+      this._canPickUpTurn == null ||
+      owner.currentTurn >= this._canPickUpTurn;
+  }  
   
   canUse(owner) {
     if(this.manaCost) return owner.mp.gte(this.manaCost);

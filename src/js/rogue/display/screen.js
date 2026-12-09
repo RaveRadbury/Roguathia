@@ -34,7 +34,10 @@ export class Screen {
     return _.max(GameState.players, 'currentTurn');
   }
   static changeScreenWithDelay(newScreen, delay) {
-    setTimeout(() => {
+    const game = GameState.game;
+
+    game.defer(() => {
+      if(game.currentScreen !== this) return;
       const multiChoice = GameState.splitScreen ? newScreen.multi : newScreen.single;
       const screen = newScreen.single && newScreen.multi ? multiChoice : newScreen;
       GameState.game.switchScreen(screen);
@@ -58,7 +61,10 @@ export class SingleScrollingScreen extends ScrollingScreen {
       this.drawLeftTextNoTrim(display, i+2, slice[i]);
     }
     
-    setTimeout(() => {
+    const game = GameState.game;
+
+    game.defer(() => {
+      if(game.currentScreen !== this) return;
       if(slice.length < remainingHeight) {
         this.changeScreenWithDelay(this.nextScreen, 4000);
       } else {
@@ -127,7 +133,10 @@ export class SplitScrollingScreen extends ScrollingScreen {
 
     this.drawBorder(display);
 
-    setTimeout(() => {
+    const game = GameState.game;
+
+    game.defer(() => {
+      if(game.currentScreen !== this) return;
       if(this.isDone()) {
         this.changeScreenWithDelay(this.nextScreen, 6000);
       } else {

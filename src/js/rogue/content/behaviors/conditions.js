@@ -66,12 +66,11 @@ class SeducedBehavior extends Behavior {
     MessageQueue.add({ message: `${me.name} is seduced!`, type: MessageTypes.COMBAT });
 
     const item = _(me.equipment).values().flatten().sample();
-    if(!item) return false;
 
-    me.unequip(item);
-    me.dropItem(item);
+    if(item && me.dropItem(item)) {
+      MessageQueue.add({ message: `${me.name} dropped ${item.name}!`, type: MessageTypes.COMBAT });
+    }
 
-    MessageQueue.add({ message: `${me.name} dropped ${item.name}!`, type: MessageTypes.COMBAT });
     return false;
   }
 }

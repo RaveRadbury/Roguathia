@@ -16,7 +16,7 @@ export default () => {
   document.getElementById('game-area').appendChild(game.display.getContainer());
   game.switchScreen(LoadScreen);
 
-  setTimeout(() => {
+  game.defer(() => {
     game.setup();
     InitDebug();
   }, 300);

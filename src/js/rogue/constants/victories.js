@@ -54,7 +54,7 @@ export class SelykAltar extends Victory {
   }
   static mapAdditions() {
     const floor = GameState.world.depth;
-    GameState.world.setMapAt(Altar.generate({ z: floor }), floor);
+    GameState.world.generateMapAt(Altar, { z: floor });
     return true;
   }
   static shouldTrigger() { return GameState.world.depth-1 === GameState.currentFloor+1; }

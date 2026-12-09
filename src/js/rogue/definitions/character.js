@@ -273,15 +273,26 @@ export default class Character extends Entity {
   }
 
   dropItem(item) {
+    if(!item) return false;
+
     if(this.isEquipped(item)) {
-      this.unequip(item);
+      if(!this.unequip(item)) return false;
     }
+
+    if(!_.contains(this.inventory, item)) return false;
+
+    item._droppedBy = this.__id;
     item._canPickUpTurn = this.currentTurn + 5;
+
     this.removeFromInventory(item);
     GameState.world.moveItem(item, this.x, this.y, this.z);
+    return true;
   }
 
   addToInventory(item) {
+    if(!item || this.hp.atMin() ||
+       this.isEquipped(item) ||
+       _.contains(this.inventory, item)) return;
     if(item.goldValue) {
       this.gold += item.goldValue;
       return;
@@ -312,15 +323,27 @@ export default class Character extends Entity {
   }
 
   equip(item) {
+    if(!item || this.hp.atMin() ||
+       this.isEquipped(item) || !this.canEquip(item)) {
+      return false;
+    }
+
+    this.removeFromInventory(item);
+
     const slot = item.getParentType();
     if(!this.equipment[slot]) this.equipment[slot] = [];
+
     this.equipment[slot].push(item);
     this.breakConduct('stubborn');
+
     if(slot !== 'hands') {
       this.breakConduct('nudist');
     }
+
     if(item.equip) item.equip(this);
+
     this.flushTraits();
+    return true;
   }
 
   getWorseItemsThan(item) {
@@ -360,29 +383,49 @@ export default class Character extends Entity {
   }
 
   tryEquip(item) {
+    if(!item || this.hp.atMin() || this.isEquipped(item)) {
+      return false;
+    }
+
     const replacements = this.getEquipmentReplacements(item);
     if(replacements === null) return false;
 
     _.each(replacements, equip => this.unequip(equip));
-    this.removeFromInventory(item);
-    this.equip(item);
-    return true;
+
+    return this.equip(item);
   }
 
   unequip(item, force = false) {
-    if(item.isCursed() && !force) return;
+    if(!item || !this.isEquipped(item)) return false;
+    if(item.isCursed() && !force) return false;
+
     const slot = item.getParentType();
+
     this.equipment[slot] = _.without(this.equipment[slot], item);
-    this.inventory.push(item);
+
+    if(!_.contains(this.inventory, item)) {
+      this.inventory.push(item);
+    }
+
     if(item.unequip) item.unequip(this);
+
     this.flushTraits();
+    return true;
   }
+
   // endregion
 
   // region Behavior-related functions
   doBehavior(action, args = []) {
     args.unshift(this);
-    _.each(this.behaviors, (behavior) => { if(behavior[action]) return behavior[action].apply(behavior, args); }); // returning false from any behavior will cancel subsequent ones
+
+    _.each(this.behaviors, behavior => {
+      if(action === 'act' && this.hp.atMin()) return false;
+
+      if(behavior[action]) {
+        return behavior[action].apply(behavior, args);
+      }
+    });
   }
 
   sortBehaviors() {
@@ -751,7 +794,16 @@ export default class Character extends Entity {
   // endregion (Stats, etc)
 
   act() {
+    if(this.hp.atMin()) return;
+
     this.currentTurn++;
+
+    if(this._pendingStrangulation) {
+      this._pendingStrangulation = false;
+      this.die({ name: 'amulet of strangulation' });
+      return;
+    }
+
     this.doBehavior('act');
   }
 

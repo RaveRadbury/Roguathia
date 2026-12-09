@@ -75,8 +75,8 @@ export class Attack extends Abstract {
   animate(owner, target, callback) {
     if(!this.glyph) return callback();
 
-    const engine = GameState.game.engine;
-    engine.lock();
+    const game = GameState.game;
+    const engine = game.engine;
 
     const canPass = (x, y) => {
       const entity = GameState.world.getEntity(x, y, owner.z);
@@ -108,25 +108,35 @@ export class Attack extends Abstract {
     const moveTo = (x, y) => {
       projectile.x = x;
       projectile.y = y;
-      GameState.game.refresh();
+      game.refresh();
     };
 
     const finalize = () => {
-      GameState.projectiles = _.without(GameState.projectiles, projectile);
-      GameState.game.refresh();
-      callback(); // this has to be called first to prevent race conditions with unlocking the engine and double-dying
-      engine.unlock();
+      try {
+        GameState.projectiles = _.without(
+          GameState.projectiles, projectile
+        );
+
+        game.refresh();
+        callback();
+      } finally {
+        engine.unlock();
+      }
     };
-    
-    moveTo(projectile.x, projectile.y);
-    
-    _.each(path, function(step, i) {
-      const curStep = step;
-      setTimeout(function() {
-        moveTo(curStep.x, curStep.y);
-        if(i === path.length - 1) finalize();
-      }, i*(Settings.game.turnDelay/5));
+
+    engine.lock();
+
+    _.each(path, (step, i) => {
+      game.defer(() => {
+        try {
+          moveTo(step.x, step.y);
+        } finally {
+          if(i === path.length - 1) finalize();
+        }
+      }, i * (Settings.game.turnDelay / 5));
     });
+  }
+
   }
   
   use(owner, target, attackNum, launcherBoost = 0) {
@@ -185,7 +195,7 @@ export class Attack extends Abstract {
   }
   
   hit(owner, target, launcherBoost = 0) {
-    if(target.hp.atMin()) return;
+    if(owner.hp.atMin() || target.hp.atMin()) return;
     const damage = this.calcDamage(owner, target, launcherBoost);
     if(damage <= 0) {
       const extraBlockData = this.blockCallback(owner, target);

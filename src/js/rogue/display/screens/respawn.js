@@ -81,6 +81,11 @@ export default class RespawnScreen extends Screen {
     }
 
     this.drawStars(display);
-    setTimeout(() => this.render(display), 1000/this.phases.length);
+    const game = GameState.game;
+
+    game.defer(() => {
+      if(game.currentScreen !== this) return;
+      this.render(display);
+    }, 1000/this.phases.length);
   }
 }
