@@ -16,8 +16,9 @@ export class Poison extends Attack {
     }
     return `${owner.name} hit ${target.name} for ${damage} damage!${psn}`;
   }
-  hitCallback() {
-    return true;
+  hitCallback(owner, target, damage) {
+    const result = super.hitCallback(owner, target, damage);
+    return this.percent == null ? true : result;
   }
 }
 

@@ -41,6 +41,8 @@ class PoisonedBehavior extends Behavior {
     const damage = Roll('1d4');
     MessageQueue.add({ message: `${me.name} takes ${damage} poison damage!`, type: MessageTypes.COMBAT });
     this.poisonTurns--;
+    me.takeDamage(damage, { name: 'poison' });
+    if(me.hp.atMin()) return false;
   }
 }
 

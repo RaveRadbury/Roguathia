@@ -92,18 +92,26 @@ export const Explodes = (roll, range, percent) => new ExplodesBehavior(roll, ran
 
 /* drop contents on death */
 class LifeSaveBehavior extends Behavior {
-  constructor(numUses) { super(Priority.ALWAYS); this.numUses = numUses; }
+  constructor(numUses) {
+    super(Priority.ALWAYS);
+    this.numUses = numUses;
+  }
+
   takeDamage(me) {
-    if(me.hp.atMin()) {
-      me.hp.toMax();
-      MessageQueue.add({ message: `${me.name}'s life was saved!`, type: MessageTypes.COMBAT });
-      me.breakConduct('lifeSave');
+    if(this.numUses <= 0 || !me.hp.atMin()) return;
 
-      if(this.numUses-- <= 0) me.removeBehavior(this);
+    me.hp.toMax();
+    MessageQueue.add({ message: `${me.name}'s life was saved!`, type: MessageTypes.COMBAT });
+    me.breakConduct('lifeSave');
 
-      if(this._itemRef) {
-        this._itemRef.disintegrate(me);
-      }
+    this.numUses--;
+
+    if(this.numUses <= 0) {
+      me.removeBehavior(this);
+    }
+
+    if(this._itemRef) {
+      this._itemRef.disintegrate(me);
     }
   }
 }

@@ -106,7 +106,7 @@ export default class Player extends Character {
     return new ROT.Path.Dijkstra(targetX, targetY, canPass, { topology: 8 });
   }
   
-  die(killer) {
+  if(!super.die(killer)) return false;
     super.die(killer);
 
     GameState.emit('redraw');

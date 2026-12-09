@@ -362,8 +362,8 @@ export default class Character extends Entity {
     return true;
   }
 
-  unequip(item) {
-    if(item.isCursed()) return;
+  unequip(item, force = false) {
+    if(item.isCursed() && !force) return;
     const slot = item.getParentType();
     this.equipment[slot] = _.without(this.equipment[slot], item);
     this.inventory.push(item);
@@ -403,28 +403,34 @@ export default class Character extends Entity {
   // endregion
 
   // region Damage / dying / targetting
-  takeDamage(damage, attacker) {
+    takeDamage(damage, attacker) {
+    if(this.killerName || this.hp.atMin()) return;
+
     this.hp.sub(damage);
     this.doBehavior('takeDamage', [attacker]);
+
     if(this.hp.atMin()) {
       this.die(attacker);
     }
   }
 
   die(killer) {
-    this.hp.toMin();
-    if(this.killerName) {
-      Log('Player', `Error: Attempting to die twice. Previous killer: ${this.killerName} (${this.__killerId}), Usurper: ${killer.name} (${killer.__id})`, true);
-      return;
-    }
-    this.doBehavior('die');
-    MessageQueue.add({ message: `${this.name} was killed by ${killer.name}!`, type: MessageTypes.COMBAT });
-    if(killer.kill) killer.kill(this);
+    if(this.killerName) return false;
 
+    this.hp.toMin();
     this.__killerId = killer.__id;
     this.killerName = killer.name;
+
+    this.doBehavior('die');
+
+    MessageQueue.add({ message: `${this.name} was killed by ${killer.name}!`, type: MessageTypes.COMBAT });
+
+    if(killer.kill) killer.kill(this);
+
     this.removeSelf();
+    return true;
   }
+
 
   removeSelf() {
     GameState.world.removeEntity(this);

@@ -84,12 +84,12 @@ export class Item extends Abstract {
       .value();
   }
 
-  use(owner, extra = { healVal: 1 }) {
+  use(owner, extra = {}) {
     if(this.charges != null && this.charges <= 0) return;
     if(this.manaCost && !owner.mp.gte(this.manaCost)) return;
 
     if(this.manaCost) owner.mp.sub(this.manaCost);
-    if(this.healRoll) owner.heal(extra.healVal);
+    if(this.healRoll) owner.heal(extra.healVal != null ? extra.healVal : Roll(this.healRoll));
     if(this.charges != null) {
       this.charges--;
       if(this.charges <= 0 && this.autoRemove) this.disintegrate(owner);
@@ -115,9 +115,11 @@ export class Item extends Abstract {
 
 
   disintegrate(owner) {
-    owner.unequip(this);
-    owner.dropItem(this);
-    GameState.world.removeItem(this);
+    if(owner.isEquipped(this)) {
+      owner.unequip(this, true);
+    }
+
+    owner.removeFromInventory(this);
     MessageQueue.add({ message: `${this.name} crumbled to dust.`, type: MessageTypes.ITEM });
   }
 
