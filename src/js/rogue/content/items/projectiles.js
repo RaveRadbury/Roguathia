@@ -9,7 +9,7 @@ import { material, rarity } from '../../constants/decorators';
 @material(Materials.Iron)
 export class Dart extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#00f' },
@@ -23,7 +23,7 @@ export class Dart extends Weapon {
 @material(Materials.Stone)
 export class Rock extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#00f' },
@@ -37,7 +37,7 @@ export class Rock extends Weapon {
 @material(Materials.Stone)
 export class FlintStone extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#00f' },
@@ -51,7 +51,7 @@ export class FlintStone extends Weapon {
 @material(Materials.Iron)
 export class Javelin extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#00f' },
@@ -65,7 +65,7 @@ export class Javelin extends Weapon {
 @material(Materials.Iron)
 export class Shuriken extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '5d4',
       glyph: { key: ')', fg: '#00f' },
@@ -79,7 +79,7 @@ export class Shuriken extends Weapon {
 @material(Materials.Iron)
 export class Stiletto extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '4d4',
       glyph: { key: ')', fg: '#00f' },
@@ -93,7 +93,7 @@ export class Stiletto extends Weapon {
 @material(Materials.Wood)
 export class OrcishArrow extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
@@ -107,7 +107,7 @@ export class OrcishArrow extends Weapon {
 @material(Materials.Wood)
 export class Arrow extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
@@ -121,7 +121,7 @@ export class Arrow extends Weapon {
 @material(Materials.Iron)
 export class ElvenArrow extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#f0f' },
@@ -135,7 +135,7 @@ export class ElvenArrow extends Weapon {
 @material(Materials.Wood)
 export class Bolt extends Weapon {
   constructor(opts = {}) {
-    _.extend(opts, {
+    _.defaults(opts, {
       autoRemove: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },

@@ -64,39 +64,55 @@ export class Item extends Abstract {
   
   canUse(owner) {
     if(this.manaCost) return owner.mp.gte(this.manaCost);
-    if(this.charges) return this.charges > 0;
+    if(this.charges != null) return this.charges > 0;
     return owner.isEquipped(this);
   }
-  
+
   hasValidAmmo(owner) {
     return this.getValidAmmo(owner).length > 0;
   }
-  
+
   getValidAmmo(owner) {
-    return _.filter(owner.inventory, (item) => item.canUse(owner) && _.contains(this.range.ammo, item.getType()));
+    return _.filter(owner.inventory, item =>
+      item.canUse(owner) && _.contains(this.range.ammo, item.getType()));
   }
-  
+
+  getRangedAttacks(owner) {
+    return _(this.getValidAmmo(owner))
+      .pluck('attacks')
+      .flatten()
+      .value();
+  }
+
   use(owner, extra = { healVal: 1 }) {
+    if(this.charges != null && this.charges <= 0) return;
+    if(this.manaCost && !owner.mp.gte(this.manaCost)) return;
+
     if(this.manaCost) owner.mp.sub(this.manaCost);
     if(this.healRoll) owner.heal(extra.healVal);
-    if(this.charges) {
+    if(this.charges != null) {
       this.charges--;
       if(this.charges <= 0 && this.autoRemove) this.disintegrate(owner);
     }
-    if(this.range && this.hasValidAmmo(owner)) {
-      this.pewpew(owner);  
-    }
   }
-  
-  pewpew(owner) {
+
+  pewpew(owner, target, attackNum) {
+    let fired = false;
+
     for(let i=0; i<this.range.numShots; i++) {
-      const chosenAmmo = _.sample(this.getValidAmmo(owner));
-      chosenAmmo._tempAttackBoost = this.range.damageBoost;
-      const attack = _.sample(chosenAmmo.attacks);
-      owner.doAttack(attack, i);
-      delete chosenAmmo._tempAttackBoost;
+      const attacks = _.filter(this.getRangedAttacks(owner),
+        atk => _.contains(atk.possibleTargets(owner), target));
+
+      const attack = _.sample(attacks);
+      if(!attack) break;
+
+      attack.use(owner, target, attackNum + i, Roll(this.range.damageBoost));
+      fired = true;
     }
+
+    return fired;
   }
+
 
   disintegrate(owner) {
     owner.unequip(this);

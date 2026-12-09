@@ -577,7 +577,8 @@ export default class Character extends Entity {
     const inventoryAttacks = _(this.inventory).filter((item) => item.canUse(this) && item.attacks).pluck('attacks').flatten().value();
 
     // all melee attacks are valid, but only one ranged inventory attack can be used
-    if(_.some(attacks, (atk) => atk.canUse(this))) return attacks;
+    const usableAttacks = _.filter(attacks, atk => atk.canUse(this));
+    if(usableAttacks.length) return usableAttacks;
     return _.compact([_(inventoryAttacks).filter((atk) => atk.canUse(this)).sample()]);
   }
 

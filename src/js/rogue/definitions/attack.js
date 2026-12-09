@@ -129,33 +129,39 @@ export class Attack extends Abstract {
     });
   }
   
-  use(owner, target, attackNum) {
+  use(owner, target, attackNum, launcherBoost = 0) {
     target._attackedBy = owner;
-    this.tryHit(owner, target, attackNum);
+    this.tryHit(owner, target, attackNum, launcherBoost);
   }
-  
-  tryHit(owner, target, attackNum) {
-    if(!target) return;
-    if(this._itemRef) this._itemRef.use(owner);
+
+  tryHit(owner, target, attackNum, launcherBoost = 0) {
+    if(!target || target.hp.atMin() || owner.hp.atMin()) return;
+
+    if(this._itemRef) {
+      if(!this._itemRef.canUse(owner)) return;
+      this._itemRef.use(owner);
+    }
+
     if(!this.canHit(owner, target, attackNum)) {
       const extra = this.missCallback(owner, target);
       MessageQueue.add({ message: this.missString(owner, target, extra), type: MessageTypes.COMBAT });
       return false;
     }
-    this.animate(owner, target, () => this.hit(owner, target));
+
+    this.animate(owner, target, () => this.hit(owner, target, launcherBoost));
   }
 
-  calcDamage(owner, target) {
+
+  calcDamage(owner, target, launcherBoost = 0) {
 
     // you can resist some elemental damage!
     if(this.element && target.hasTrait(`${this.element}Resistance`)) {
       return 0;
     }
 
-    let damageBoost = 0;
+    let damageBoost = launcherBoost;
     if(this._itemRef) {
       damageBoost += this._itemRef.enchantment;
-      if(this._itemRef._tempAttackBoost) damageBoost += Roll(this._itemRef._tempAttackBoost);
     }
     const val = Roll(this.roll) + owner.calcStatBonus('str') + damageBoost + owner.getBonusDamage(target);
 
@@ -178,7 +184,8 @@ export class Attack extends Abstract {
     return val;
   }
   
-  hit(owner, target) {
+  hit(owner, target, launcherBoost = 0) {
+    if(target.hp.atMin()) return;
     const damage = this.calcDamage(owner, target);
     if(damage <= 0) {
       const extraBlockData = this.blockCallback(owner, target);
@@ -236,15 +243,31 @@ export class SkilledAttack extends Attack {
 
 export class Reagent extends SkilledAttack {
 
-  isValidRangedAttack(owner) {
-    return this._itemRef && this._itemRef.canUse(owner) && this._itemRef.hasValidAmmo(owner);
+  possibleTargets(owner) {
+    if(this._itemRef && this._itemRef.canUse(owner)) {
+      const targets = _(this._itemRef.getRangedAttacks(owner))
+        .map(atk => atk.possibleTargets(owner))
+        .flatten()
+        .uniq()
+        .value();
+
+      if(targets.length) return targets;
+    }
+
+    return super.possibleTargets(owner);
   }
 
   use(owner, target, attackNum) {
-    if(this.isValidRangedAttack(owner)) return this._itemRef.use(owner);
-    return super.use(owner, target, attackNum);
+    if(this._itemRef && this._itemRef.canUse(owner)) {
+      if(this._itemRef.pewpew(owner, target, attackNum)) return;
+    }
+
+    if(_.contains(super.possibleTargets(owner), target)) {
+      return super.use(owner, target, attackNum);
+    }
   }
 }
+
 
 export class Magic extends SkilledAttack {
   init() {
