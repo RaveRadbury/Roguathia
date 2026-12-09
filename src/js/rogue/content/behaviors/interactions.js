@@ -59,7 +59,10 @@ export const BreaksDoors = () => new BreaksDoorsBehavior();
 class OpensDoorsBehavior extends Behavior {
   constructor() { super(Priority.INTERACT); }
   act(me) {
-    const doors = GameState.world.getValidTilesInRange(me.x, me.y, me.z, 1, (tile) => tile.constructor.name === 'Door' && tile.density);
+    const doors = _.filter(
+      GameState.world.getAllTilesInRange(me.x, me.y, me.z, 1),
+      tile => tile.constructor.name === 'Door' && tile.density
+    );
     if(doors.length > 0) {
       const door = doors[0];
       door.interact(me);

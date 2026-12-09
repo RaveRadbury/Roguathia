@@ -39,7 +39,14 @@ class ParalyzesWhenHitBehavior extends Behavior {
     this.range = range;
   }
   takeDamage(me, attacker) {
-    if(ROT.RNG.getPercentage() > this.percent || me.distBetween(attacker) > this.range) return;
+    if(!attacker ||
+       typeof attacker.addUniqueBehavior !== 'function' ||
+       attacker.z !== me.z ||
+       attacker.hp.atMin()) return;
+
+    if(ROT.RNG.getPercentage() > this.percent ||
+       me.distBetween(attacker) > this.range) return;
+
     const turns = Roll('1d50 + 50');
     attacker.addUniqueBehavior(Stunned(turns));
   }

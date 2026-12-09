@@ -129,19 +129,71 @@ export default class Player extends Character {
   }
   
   descend() {
-    if(GameState.currentFloor+1 === GameState.world.depth) return;
-    const newFloor = GameState.currentFloor = GameState.currentFloor+1;
-    const stairs = GameState.world.stairs[newFloor].up;
+    const world = GameState.world;
+    const newFloor = GameState.currentFloor + 1;
 
-    _.each(GameState.players, (player) => {
-      if(player.hp.atMin()) return;
-      GameState.world.moveEntity(player, stairs[0], stairs[1], newFloor);
-      player.stepRandomly();
+    if(newFloor >= world.depth) return false;
+
+    const stairs = world.stairs[newFloor] &&
+      world.stairs[newFloor].up;
+
+    if(!stairs) return false;
+
+    const livingPlayers = _.reject(
+      GameState.players,
+      player => player.hp.atMin()
+    );
+
+    const arrivalTiles = [];
+    const visited = {};
+    const queue = [
+      world.getTile(stairs[0], stairs[1], newFloor)
+    ];
+
+    // Find enough reachable arrival tiles for the entire party.
+    while(queue.length && arrivalTiles.length < livingPlayers.length) {
+      const tile = queue.shift();
+
+      if(!tile.glyph.key || tile.isDense()) continue;
+
+      const key = `${tile.x},${tile.y}`;
+
+      if(visited[key]) continue;
+      visited[key] = true;
+
+      if(world.isTileEmpty(tile.x, tile.y, newFloor)) {
+        arrivalTiles.push(tile);
+      }
+
+      const neighbors = world.getAllTilesInRange(
+        tile.x, tile.y, newFloor, 1
+      );
+
+      _.each(neighbors, neighbor => {
+        if(neighbor.glyph.key && !neighbor.isDense()) {
+          queue.push(neighbor);
+        }
+      });
+    }
+
+    // Do not descend if the entire party cannot arrive safely.
+    if(arrivalTiles.length < livingPlayers.length) return false;
+
+    _.each(livingPlayers, (player, i) => {
+      const tile = arrivalTiles[i];
+      world.moveEntity(player, tile.x, tile.y, newFloor);
+    });
+
+    GameState.currentFloor = newFloor;
+
+    _.each(livingPlayers, player => {
+      player._path = player.rebuildPathingMap();
       player.doBehavior('descend');
     });
 
-    GameState.world.descend();
+    world.descend();
     GameState.emit('descend');
+    return true;
   }
   
   ascend() {

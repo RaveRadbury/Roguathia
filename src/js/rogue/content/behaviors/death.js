@@ -26,7 +26,7 @@ class DropsItemsBehavior extends Behavior {
   constructor() { super(Priority.DEFER); }
   die(me) {
     const equipped = _(me.equipment).values().flatten().value();
-    _.each(equipped, item => me.unequip(item));
+    _.each(equipped, item => me.unequip(item, true));
     _.each(me.inventory, (item) => {
       me.dropItem(item);
     });

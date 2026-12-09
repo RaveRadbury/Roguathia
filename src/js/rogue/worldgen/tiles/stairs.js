@@ -18,10 +18,10 @@ export class StairsDown extends Stairs {
   }
 
   interact(entity) {
-    entity.descend();
-    return `${entity.name} descended the stairs.`;
+    if(entity.descend()) {
+      return `${entity.name} descended the stairs.`;
+    }
   }
-}
 export class SelykStairsDown extends Stairs {
   constructor() { super(Glyphs.StairsDown, SpecialGlyphColors.Selyk); }
 
@@ -30,8 +30,9 @@ export class SelykStairsDown extends Stairs {
   }
 
   interact(entity) {
-    entity.descend();
-    return `${entity.name} descended the stairs to Selyk's Cellar.`;
+    if(entity.descend()) {
+      return `${entity.name} descended the stairs to Selyk's Cellar.`;
+    }
   }
 }
 export class StairsUp extends Stairs {

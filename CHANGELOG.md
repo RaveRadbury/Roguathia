@@ -1,3 +1,23 @@
+<a name="0.3.9"></a>
+## 0.3.9 (2026-12-09)
+
+### Bug Fixes
+
+* **rogue:** explicitly selected neutral alignment is no longer randomized.
+* **ai:** monsters with door-opening behavior can now detect and open closed doors.
+* **equipment:** racial equipment restrictions are now respected during automatic equipment replacement.
+* **races:** restored the Psionic's conventional weapon equipment restrictions.
+* **world:** rooms containing staircases are now properly excluded from additional feature placement.
+* **world:** dungeon features can no longer overwrite non-floor tiles during ordinary feature generation.
+* **world:** party descent now reserves distinct, reachable arrival tiles for all living adventurers.
+* **world:** descent is prevented when insufficient arrival space exists for the entire party.
+* **ai:** personal pathfinding maps are now rebuilt immediately upon descending.
+* **log:** staircase interactions no longer report unsuccessful descents as successful.
+* **combat:** projectile pathfinding no longer treats walls, closed doors and void tiles as passable.
+* **combat:** paralysis retaliation no longer attempts to apply status effects to environmental damage sources.
+* **items:** cursed equipment is now properly dropped upon death.
+
+
 <a name="0.3.8"></a>
 ## 0.3.8 (2026-12-08)
 

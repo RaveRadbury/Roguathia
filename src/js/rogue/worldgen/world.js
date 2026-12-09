@@ -130,8 +130,14 @@ export default class World {
   
   isTilePassable(x, y, z, inclAIPass = true) {
     const tile = this.getTile(x, y, z);
-    const aiPass = inclAIPass ? tile._isAIPassable : true;
-    return tile && aiPass || this.isTileEmpty(x, y, z);
+
+    if(this.isVoid(x, y, z)) return false;
+
+    if(!inclAIPass) {
+      return !tile.isDense();
+    }
+
+    return !!tile._isAIPassable || this.isTileEmpty(x, y, z);
   }
 
   getAllTilesInRange(x, y, z, radius) {

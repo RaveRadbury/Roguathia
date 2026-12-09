@@ -78,7 +78,7 @@ export default class Generator {
 
   static markRoomInelligible(room) {
     if(!room) return;
-    room._noMoreFeatures = false;
+    room._noMoreFeatures = true;
   }
 
   static attemptFeaturePlacement(map, z, rooms) {
@@ -87,6 +87,9 @@ export default class Generator {
       _.each(featureTypes, type => {
         if(ROT.RNG.getUniformInt(1, 10000) <= GameState.upgrades[`${type.name}SpawnChance`]) {
           const [x, y] = this.getRandomCoordsInRoom(room);
+
+          if(!(map[x][y] instanceof Tiles.DungeonFloor)) return;
+
           this.placeTile(map, type.proto, x, y, z);
           this.markRoomInelligible(room);
           return false;

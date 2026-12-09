@@ -168,7 +168,7 @@ export default class Character extends Entity {
     template = _.clone(template);
     if(!template.profession) template.profession = _.sample(GameState.unlocked.profession) || 'Tourist';
     if(!template.race) template.race = _.sample(GameState.unlocked.race) || 'Human';
-    if(!template.align) template.align = _.random(-200, 200);
+    if(template.align == null) template.align = _.random(-200, 200);
     if(!template.gender) template.gender = _.sample(['Male', 'Female']);
     if(!template.name) template.name = _.sample(Names);
     if(!template.color) template.color = '#fff';
@@ -332,6 +332,8 @@ export default class Character extends Entity {
   }
 
   getEquipmentReplacements(item) {
+    if(!this.raceInst.canEquipType(item)) return null;
+
     const slot = item.getParentType();
     const totalSlots = this.raceInst.slots[slot] || 0;
 

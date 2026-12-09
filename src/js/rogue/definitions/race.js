@@ -10,14 +10,22 @@ export default class Race {
     _.extend(this, _.cloneDeep(Settings.game.defaultStats.race), opts.stats, loadValue);
     this.addFactions.push(this.constructor.name);
   }
+  canEquipType(item) {
+    if(!item) return false;
+
+    const slot = item.getParentType();
+    const totalSlots = this.slots[slot] || 0;
+
+    return item.slotsTaken <= totalSlots;
+  }
+
   canEquip(owner, item) {
-    if(!item) {
-      Log('Race', 'Invalid item');
-    }
+    if(!this.canEquipType(item)) return false;
+
     const slot = item.getParentType();
     const slotsTaken = owner.slotsTaken(slot);
     const totalSlots = this.slots[slot];
-    const itemSlots = item.slotsTaken;
-    return itemSlots <= totalSlots - slotsTaken;
+
+    return item.slotsTaken <= totalSlots - slotsTaken;
   }
 }

@@ -11,7 +11,9 @@ export default class Psionic extends Humanoid {
   constructor() {
     super(opts);
   }
-  canEquip(owner, item) {
-    return item && !_.contains(['weapon', 'hands'], item.getParentType()) && super.canEquip(owner, item);
+  canEquipType(item) {
+    return item &&
+      !_.contains(['weapon', 'hands'], item.getParentType()) &&
+      super.canEquipType(item);
   }
 }
