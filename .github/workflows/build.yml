@@ -28,8 +28,21 @@ jobs:
           ./node_modules/.bin/ng-annotate -a -o dist/js/main.min.js /tmp/roguathia.js
           test -s dist/js/main.min.js
 
+      - name: Generate version metadata
+        run: |
+          node -e '
+            const fs = require("fs");
+            const date = new Date();
+            fs.writeFileSync("dist/version.json", JSON.stringify({
+              tag: require("./package.json").version,
+              hash: process.env.GITHUB_SHA,
+              date: date.toISOString().slice(0, 10),
+              longDate: date.toISOString()
+            }, null, 2));
+          '
+
       - name: Upload compiled game code
         uses: actions/upload-artifact@v6
         with:
           name: roguathia-build
-          path: dist/js/main.min.js
+          path: dist/

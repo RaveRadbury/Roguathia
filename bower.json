@@ -1,8 +1,9 @@
 {
   "name": "Roguathia",
-  "version": "0.2.17",
+  "version": "0.3.0",
   "authors": [
-    "Kyle Kemp <kyle@seiyria.com>"
+    "Kyle Kemp <kyle@seiyria.com>",
+    "RaveRadbury"
   ],
   "dependencies": {
     "angular": "~1.4.3",

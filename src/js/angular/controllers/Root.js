@@ -21,9 +21,11 @@ module.controller('Root', ($scope, $http, $interval, $window) => {
 
   // check for an update every 10 minutes
   $interval(() => {
-    $http.get('https://api.github.com/repos/seiyria/Roguathia/tags').then(res => {
-      $scope.latestTag = res.data ? res.data[0].name : null;
-      $scope.updateAvailable = $scope.tag != $scope.latestTag;
+    $http.get('version.json', {
+      params: { t: Date.now() }
+    }).then(res => {
+      $scope.latestTag = res.data.tag;
+      $scope.updateAvailable = $scope.tag !== $scope.latestTag;
     });
   }, 600000);
 });
