@@ -246,20 +246,25 @@ export default class Character extends Entity {
 
   // region Inventory functions (stacking, add, remove, etc)
   tryToStack(item) {
-    if(!item.canStack) return;
-    let didStack = false;
-    _.each(this.inventory, (testItem) => {
-      if(didStack) return;
+    if(!item.canStack) return false;
 
-      if(testItem.name !== item.name ||
+    let didStack = false;
+
+    _.each(this.inventory, testItem => {
+      if(didStack || !testItem.canStack) return;
+
+      if(testItem.getType() !== item.getType() ||
+         testItem.getParentType() !== item.getParentType() ||
+         testItem.realName !== item.realName ||
          testItem.buc !== item.buc ||
          testItem.enchantment !== item.enchantment) return;
 
-      if(!testItem.charges) testItem.charges = 1;
+      if(testItem.charges == null) testItem.charges = 1;
 
-      testItem.charges += item.charges ? item.charges : 1;
+      testItem.charges += item.charges == null ? 1 : item.charges;
       didStack = true;
     });
+
     return didStack;
   }
 

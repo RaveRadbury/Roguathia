@@ -41,26 +41,37 @@ export class Item extends Abstract {
   }
   
   isIdentified() {
-    const myType = this.getParentType();
-    return GameState.identification[myType];
+    const key = `${this.getParentType()}:${this.getType()}`;
+    return GameState.identification[key] === true;
   }
-  
+
   identify() {
-    const myType = this.getParentType();
-    GameState.identification[myType] = this.realName;
+    const key = `${this.getParentType()}:${this.getType()}`;
+    GameState.identification[key] = true;
   }
-  
+
   pickFakeName(choices) {
-    const myType = this.getParentType();
-    if(GameState._idMap[this.realName]) {
-      return GameState._idMap[this.realName]; // this item has already been generated
+    const category = this.getParentType();
+    const type = this.getType();
+
+    if(!GameState._idMap[category]) {
+      GameState._idMap[category] = {};
     }
-    const currentTypes = _.keys(GameState.identification[myType]);
-    const validTypes = _.difference(choices, currentTypes);
-    const name = _.sample(validTypes);
-    GameState._idMap[this.realName] = name;
+
+    const appearances = GameState._idMap[category];
+
+    if(appearances[type]) {
+      return appearances[type];
+    }
+
+    const validTypes = _.difference(choices, _.values(appearances));
+    const name = _.sample(validTypes) ||
+      `unfamiliar ${_.size(appearances) + 1}`;
+
+    appearances[type] = name;
     return name;
   }
+
   
   canUse(owner) {
     if(this.manaCost) return owner.mp.gte(this.manaCost);

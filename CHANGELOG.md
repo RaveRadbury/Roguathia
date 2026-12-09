@@ -1,3 +1,16 @@
+<a name="0.3.8"></a>
+## 0.3.8 (2026-12-08)
+
+### Bug Fixes
+
+* **items:** starting equipment identification no longer depends on uninitialized item names.
+* **items:** identifying an item now reveals only that specific item type rather than its entire category.
+* **items:** unidentified appearances are now consistently assigned to item types throughout a run.
+* **items:** different item types no longer receive the same unidentified appearance within their category.
+* **items:** item stacking now compares actual item identities rather than displayed names.
+* **items:** zero-charge quantities are no longer interpreted as one when stacking items.
+
+
 <a name="0.3.7"></a>
 ## 0.3.7 (2026-12-08)
 
