@@ -1,10 +1,19 @@
-name: Build Roguathia
+name: Build and Deploy Roguathia
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - master
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: roguathia-pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -41,8 +50,33 @@ jobs:
             }, null, 2));
           '
 
-      - name: Upload compiled game code
-        uses: actions/upload-artifact@v6
+      - name: Retrieve existing game assets
+        uses: actions/checkout@v6
         with:
-          name: roguathia-build
-          path: dist/
+          ref: gh-pages
+          path: site
+
+      - name: Apply compiled files
+        run: |
+          cp dist/js/main.min.js site/js/main.min.js
+          cp dist/version.json site/version.json
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload complete game
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy game
+        id: deployment
+        uses: actions/deploy-pages@v4
