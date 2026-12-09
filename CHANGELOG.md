@@ -1,3 +1,117 @@
+<a name="0.3.6"></a>
+## 0.3.6 (2026-12-08)
+
+### Bug Fixes
+
+* **magic:** healing spells now roll their intended healing amounts instead of always restoring 1 HP.
+* **combat:** poisonous attacks now respect their configured poisoning probabilities.
+* **combat:** poison now actually inflicts damage over time.
+* **rogue:** life-saving abilities now respect their intended number of uses.
+* **rogue:** duplicate deaths no longer trigger additional player death bookkeeping.
+* **items:** destroyed cursed equipment is now properly removed.
+* **items:** consumed items are removed directly rather than being dropped and subsequently destroyed.
+* **traits:** shock resistance now respects its configured activation requirements.
+
+
+<a name="0.3.5"></a>
+## 0.3.5 (2026-12-08)
+
+### Bug Fixes
+
+* **traits:** poison, fire, ice and acid resistance now respect their configured activation requirements.
+* **traits:** trait detection now considers active trait values and equipment-granted abilities.
+* **traits:** adding and removing traits now properly invalidates cached trait values.
+* **traits:** zero-valued traits are now properly cached.
+* **traits:** newly unlocked traits are recognized during level advancement.
+* **items:** helms, cloaks and boots of protection now improve AC rather than worsening it.
+* **items:** gauntlets of strength and dexterity now grant bonuses rather than penalties when uncursed or blessed.
+* **combat:** launcher damage bonuses are now correctly applied when projectiles hit.
+
+
+<a name="0.3.4"></a>
+## 0.3.4 (2026-12-08)
+
+### Bug Fixes
+
+* **combat:** bows, slings and crossbows now use the range of their ammunition when selecting targets.
+* **combat:** ranged weapons select compatible ammunition capable of reaching their target.
+* **combat:** ranged weapons retain their melee fallback when no valid shot is available.
+* **combat:** individual attacks now respect their configured activation probabilities.
+* **combat:** animated attacks no longer damage targets that have already died.
+* **items:** projectile constructors now preserve explicitly configured ammunition quantities.
+* **items:** potion constructors now preserve explicitly configured quantities.
+* **items:** depleted items can no longer be used.
+
+### Changes
+
+* **combat:** separated launcher firing from generic item consumption.
+
+
+<a name="0.3.3"></a>
+## 0.3.3 (2026-12-08)
+
+### Bug Fixes
+
+* **rogue:** HP and MP growth now use profession-specific levelup values instead of starting values.
+* **rogue:** characters starting above level 1 now receive the appropriate XP threshold and start with full HP and MP.
+* **ai:** pathfinding no longer skips the first movement tile.
+* **ai:** immediate movement obstructions are now included in pathfinding checks.
+* **ai:** alternate routes no longer discard their first movement tile.
+* **ai:** wandering characters now retain directional persistence after moving southwest.
+
+
+<a name="0.3.2"></a>
+## 0.3.2 (2026-12-08)
+
+### Bug Fixes
+
+* **ai:** characters can now replace inferior equipment even when their equipment slots are occupied.
+* **ai:** equipment replacement now accounts for the number of slots occupied by each item.
+* **ai:** cursed equipment is excluded from automatic replacement.
+* **items:** automatically equipped items are properly removed from inventory.
+* **traits:** unequipping items now invalidates cached trait values.
+* **conduct:** wielding weapons no longer violates the nudist conduct.
+
+
+<a name="0.3.1"></a>
+## 0.3.1 (2026-12-08)
+
+### Bug Fixes
+
+* **combat:** positive attack accuracy modifiers now improve the chance to hit.
+* **combat:** negative AC no longer receives an erroneous increase to its hit threshold.
+* **combat:** invisible targets are no longer incorrectly selected by attackers unable to see them, unless the target has attacked them.
+* **items:** attack valuation now uses the numerical mean of accuracy rolls.
+* **items:** item valuation now correctly references item rarity.
+* **conduct:** unarmed attacks no longer violate the weapon conduct.
+
+
+<a name="0.3.0"></a>
+## 0.3.0 (2026-12-08)
+
+Development resumes after an extended hiatus, with an initial focus on repairing existing gameplay mechanics and restoring build infrastructure.
+
+### Bug Fixes
+
+* **rogue:** profession attributes now increase according to their configured levelup values.
+* **items:** rings of regeneration now modify the correct regeneration attributes.
+* **items:** amulets of protection now improve AC rather than worsening it.
+* **items:** slings now recognize flint stones as compatible ammunition.
+* **conduct:** alignment-related conducts now correctly recognize character alignment.
+* **conduct:** fast and slow conducts now reference the correct baseline movement speed.
+* **ui:** update notifications now check the deployed version of the game.
+
+### Development
+
+* **build:** restored the JavaScript compilation process.
+* **build:** added automated compilation and GitHub Pages deployment through GitHub Actions.
+* **build:** version metadata is now generated automatically during compilation.
+* **project:** corrected package license metadata to reflect the existing LGPLv3 license.
+* **project:** resumed active maintenance with RaveRadbury as a contributor.
+
+
+
+
 <a name="0.2.17"></a>
 ## [0.2.17](https://github.com/seiyria/Roguathia/compare/0.2.17...v0.2.17) (2016-02-01)
 

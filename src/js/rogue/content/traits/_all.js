@@ -71,7 +71,7 @@ class ShockResistanceTrait extends Trait {
   ShockResistance() { return 1; }
 }
 
-export const ShockResistance = () => new ShockResistanceTrait();
+export const ShockResistance = (opts) => new ShockResistanceTrait(opts);
 
 class IceResistanceTrait extends Trait {
   IceResistance() { return 1; }
