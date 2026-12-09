@@ -1,3 +1,21 @@
+<a name="0.3.12"></a>
+## 0.3.12 (2026-12-09)
+
+### Bug Fixes
+
+* **display:** successive adventures now reuse a single ROT.js display instance.
+* **display:** prevented abandoned display instances from accumulating independent animation loops.
+* **display:** game cleanup now clears reusable display data instead of nullifying internal renderer state.
+* **game:** starting a new adventure no longer indiscriminately removes every canvas element from the document.
+* **ui:** fill-height directives now unregister window resize handlers when their Angular scopes are destroyed.
+* **ui:** discarded adventurer interface components are no longer retained through obsolete resize handlers.
+
+### Performance
+
+* **display:** reduced repeated canvas and rendering-context allocation between adventures.
+* **game:** reduced persistent rendering overhead and resource retention during extended unattended gameplay.
+
+
 <a name="0.3.11"></a>
 ## 0.3.11 (2026-12-09)
 

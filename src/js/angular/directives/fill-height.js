@@ -1,4 +1,3 @@
-
 import module from '../module';
 
 module.directive('fillHeight', ($window, $parse) => {
@@ -8,12 +7,17 @@ module.directive('fillHeight', ($window, $parse) => {
     },
     link: (scope, element, attrs) => {
       const setSize = () => {
-        element[0].style.height = `${$window.innerHeight - ($parse(attrs.offset)(scope) || 0)}px`;
+        element[0].style.height =
+          `${$window.innerHeight - ($parse(attrs.offset)(scope) || 0)}px`;
       };
 
       setSize();
 
       angular.element($window).bind('resize', setSize);
+
+      scope.$on('$destroy', () => {
+        angular.element($window).unbind('resize', setSize);
+      });
 
       scope.$watch(() => attrs.offset, setSize);
 

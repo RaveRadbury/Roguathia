@@ -15,14 +15,20 @@ import * as Victories from '../constants/victories';
 import Log from '../lib/logger';
 
 export default class Game {
+  let sharedDisplay = null;
   constructor() {
-    this.display = new ROT.Display({
-      fontSize: 14,
-      fontStyle: 'bold',
-      font: 'Fixedsys500c',
-      width: SETTINGS.screen.width,
-      height: SETTINGS.screen.height
-    });
+    if(!sharedDisplay) {
+      sharedDisplay = new ROT.Display({
+        fontSize: 14,
+        fontStyle: 'bold',
+        font: 'Fixedsys500c',
+        width: SETTINGS.screen.width,
+        height: SETTINGS.screen.height
+      });
+    }
+
+    this.display = sharedDisplay;
+    this.display.clear();
     this.currentScreen = null;
 
     this.listeners = {};
@@ -162,7 +168,10 @@ export default class Game {
       this.currentScreen.exit(this.display);
     }
 
-    this.display._data = null;
+    if(this.display) {
+      this.display.clear();
+    }
+
     this.display = null;
     this.currentScreen = null;
     this.scheduler = null;

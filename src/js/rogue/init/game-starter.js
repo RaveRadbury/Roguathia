@@ -1,19 +1,19 @@
-
 import Game from './game';
 import GameState, { FreshGame } from './gamestate';
 import { LoadScreen } from '../display/screens/load';
 import InitDebug from './debug';
 
 export default () => {
-  Array.prototype.slice.call(document.getElementsByTagName('canvas')).forEach(
-    (item) => {
-      item.parentNode.removeChild(item);
-    }
-  );
-  
   FreshGame();
+
   const game = GameState.game = new Game();
-  document.getElementById('game-area').appendChild(game.display.getContainer());
+  const gameArea = document.getElementById('game-area');
+  const canvas = game.display.getContainer();
+
+  if(canvas.parentNode !== gameArea) {
+    gameArea.appendChild(canvas);
+  }
+
   game.switchScreen(LoadScreen);
 
   game.defer(() => {
