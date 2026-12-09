@@ -28,7 +28,7 @@ export class Attack extends Abstract {
   }
   
   value() {
-    return dice.statistics(this.roll).mean + dice.statistics(this.toHit) + this.range * 3;
+    return dice.statistics(this.roll).mean + dice.statistics(this.toHit).mean + this.range * 3;
   }
   
   inRange(owner, target) { 
@@ -44,7 +44,7 @@ export class Attack extends Abstract {
         if(!entity) return;
         // no target, can't attack target, or the target is invisible and hasn't attacked you yet
         const canOwnerSee = owner.canSee(entity);
-        const sightCheck = canOwnerSee || (!canOwnerSee && owner._attackedBy !== entity);
+        const sightCheck = canOwnerSee || owner._attackedBy === entity;
         if(!owner.canAttack(entity) || !sightCheck) return;
         possibleTargets.push(entity);
       }
@@ -61,13 +61,13 @@ export class Attack extends Abstract {
     if(owner.hp.atMin()) return false;
     const hitRoll = Roll(`1d${20 + attackNum}`); // subsequent attacks are less likely to hit
     const targetAC = target.getAC();
-    const myToHitBonus = (Roll(this.toHit) - owner.getToHit(target) - owner.getSkillLevelValue(this.getType()) - (this._itemRef ? this._itemRef.buc-1 : 0)); // cursed: -2, uncursed: 0, blessed: +1
+    const myToHitBonus = (-Roll(this.toHit) - owner.getToHit(target) - owner.getSkillLevelValue(this.getType()) - (this._itemRef ? this._itemRef.buc-1 : 0)); // cursed: -2, uncursed: 0, blessed: +1
     let targetACRoll = 0;
 
     if(targetAC >= 0) {
       targetACRoll = targetAC + owner.level - myToHitBonus;
     } else {
-      targetACRoll = Settings.game.baseAC + ROT.RNG.getUniformInt(targetAC, -1) + owner.level - myToHitBonus;
+      targetACRoll = ROT.RNG.getUniformInt(targetAC, -1) + owner.level - myToHitBonus;
     }
     return hitRoll < targetACRoll;
   }
@@ -227,7 +227,7 @@ export class Attack extends Abstract {
 export class SkilledAttack extends Attack {
   hitCallback(owner) {
     super.hitCallback(owner);
-    if(this.getType() !== 'Unarmed') {
+    if(this.getType() !== 'unarmed') {
       owner.breakConduct('wieldedWeapon');
     }
     owner.increaseSkill(this.getType());

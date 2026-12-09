@@ -137,7 +137,7 @@ export class Item extends Abstract {
   
   value() {
     const atkValue = _.reduce(this.attacks, ((prev, cur) => prev + cur.value()), 0);
-    return this.buc * (100 - this.rarity) + this.enchantment*5 + atkValue;
+    return this.buc * (100 - this.constructor.rarity) + this.enchantment*5 + atkValue;
   }
   
   toJSON() {
