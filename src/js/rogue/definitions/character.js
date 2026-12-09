@@ -84,7 +84,6 @@ export default class Character extends Entity {
     for(let i=1; i<this.level; i++) {
       this.levelupStatBoost();
     }
-  }
 
     this.xp.max = this.calcLevelXp(this.level);
     this.hp.toMax();
