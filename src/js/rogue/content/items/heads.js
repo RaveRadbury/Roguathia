@@ -101,6 +101,6 @@ export class DwarvenIronHelm extends Head {
 @material(Materials.Iron)
 export class HelmOfProtection extends Head {
   Protection() {
-    return this.buc * -2;
+    return this.buc * 2;
   }
 }

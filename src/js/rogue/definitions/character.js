@@ -107,30 +107,38 @@ export default class Character extends Entity {
   }
 
   hasTrait(propertyName) {
-    if(this.traitHash[propertyName]) return this.traitHash[propertyName];
-    return _.contains(_.pluck(this.getTraits(), 'constructor.name'), `${propertyName}Trait`);
+    return this.getTraitValue(propertyName) > 0;
   }
 
   getTraitValue(property, defaultVal = 0) {
-    if(this.traitHash[property]) return this.traitHash[property];
-    const properties = this.getTraits();
-    const value = _.reduce(properties, ((prev, prop) => prev + (prop[property] && prop.canUse(this) ? this.rollOrAdd(prop[property]()) : defaultVal)), defaultVal);
-    this.traitHash[property] = value;
+    if(defaultVal === 0 &&
+       Object.prototype.hasOwnProperty.call(this.traitHash, property)) {
+      return this.traitHash[property];
+    }
+
+    const value = _.reduce(this.getTraits(), (prev, prop) => {
+      if(typeof prop[property] !== 'function' || !prop.canUse(this)) {
+        return prev;
+      }
+
+      return prev + this.rollOrAdd(prop[property]());
+    }, defaultVal);
+
+    if(defaultVal === 0) this.traitHash[property] = value;
     return value;
   }
 
   addTrait(property) {
     this.traits.push(property);
-    this.flushTraits(property.constructor.name);
+    this.flushTraits();
   }
 
   removeTrait(property) {
     this.traits = _.without(this.traits, property);
-    this.flushTraits(property.constructor.name);
+    this.flushTraits();
   }
 
-  flushTraits(key) {
-    if(key) return delete this.traitHash[key];
+  flushTraits() {
     this.traitHash = {};
   }
   // endregion
@@ -630,6 +638,7 @@ export default class Character extends Entity {
 
   levelup() {
     this.level += 1;
+    this.flushTraits();
     this.xp.max = this.calcLevelXp(this.level);
     this.levelupStatBoost();
 

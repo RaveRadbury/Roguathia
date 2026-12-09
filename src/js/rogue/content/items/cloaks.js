@@ -65,6 +65,6 @@ export class Robe extends Cloak {
 @material(Materials.Cloth)
 export class CloakOfProtection extends Cloak {
   Protection() {
-    return this.buc * -2;
+    return this.buc * 2;
   }
 }

@@ -186,7 +186,7 @@ export class Attack extends Abstract {
   
   hit(owner, target, launcherBoost = 0) {
     if(target.hp.atMin()) return;
-    const damage = this.calcDamage(owner, target);
+    const damage = this.calcDamage(owner, target, launcherBoost);
     if(damage <= 0) {
       const extraBlockData = this.blockCallback(owner, target);
       MessageQueue.add({ message: this.blockString(owner, target, extraBlockData), type: MessageTypes.COMBAT });

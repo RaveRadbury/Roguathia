@@ -3,7 +3,7 @@
   "description": "A small roguelike.",
   "readme": "README.md",
   "repository": "https://github.com/seiyria/Roguathia",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "license": "LGPL-3.0-only",
   "authors": [
     "Kyle Kemp <kyle@seiyria.com>",

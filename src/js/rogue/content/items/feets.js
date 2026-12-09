@@ -51,6 +51,6 @@ export class IronBoots extends Feet {
 @material(Materials.Iron)
 export class BootsOfProtection extends Feet {
   Protection() {
-    return this.buc * -2;
+    return this.buc * 2;
   }
 }

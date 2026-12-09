@@ -59,13 +59,13 @@ class PoisonResistanceTrait extends Trait {
   PoisonResistance() { return 1; }
 }
 
-export const PoisonResistance = () => new PoisonResistanceTrait();
+export const PoisonResistance = (opts) => new PoisonResistanceTrait(opts);
 
 class FireResistanceTrait extends Trait {
   FireResistance() { return 1; }
 }
 
-export const FireResistance = () => new FireResistanceTrait();
+export const FireResistance = (opts) => new FireResistanceTrait(opts);
 
 class ShockResistanceTrait extends Trait {
   ShockResistance() { return 1; }
@@ -77,10 +77,10 @@ class IceResistanceTrait extends Trait {
   IceResistance() { return 1; }
 }
 
-export const IceResistance = () => new IceResistanceTrait();
+export const IceResistance = (opts) => new IceResistanceTrait(opts);
 
 class AcidResistanceTrait extends Trait {
   AcidResistance() { return 1; }
 }
 
-export const AcidResistance = () => new AcidResistanceTrait();
+export const AcidResistance = (opts) => new AcidResistanceTrait(opts);

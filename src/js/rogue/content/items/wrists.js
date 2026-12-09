@@ -29,7 +29,7 @@ export class GauntletsOfDexterity extends Wrist {
     return AC(this);
   }
   dex() {
-    return this.buc * -2;
+    return this.buc * 2;
   }
 }
 
@@ -41,6 +41,6 @@ export class GauntletsOfStrength extends Wrist {
     return AC(this);
   }
   str() {
-    return this.buc * -2;
+    return this.buc * 2;
   }
 }
