@@ -372,8 +372,15 @@ export default class World {
   }
   
   placeEntityAtRandomLocation(entity, z = entity.z) {
-    const tile = _(this.tiles[z]).flatten().filter(tile => tile.glyph.key).reject(tile => tile.isDense()).sample();
-    this.moveEntity(entity, tile.x, tile.y, z);
+    const tile = _(this.tiles[z])
+      .flatten()
+      .filter(tile => tile &&
+        this.isTileEmpty(tile.x, tile.y, z))
+      .sample();
+
+    if(!tile) return false;
+
+    return this.moveEntity(entity, tile.x, tile.y, z);
   }
   
   getValidEntitiesInRange(x, y, z, radius, filter = () => true) {

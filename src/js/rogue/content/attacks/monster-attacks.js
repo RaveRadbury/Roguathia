@@ -31,7 +31,8 @@ export class ElectricTouch extends Attack {
     }
     return `${owner.name} hit ${target.name} for ${damage} damage!${zap}`;
   }
-  hitCallback() {
+  hitCallback(owner, target, damage) {
+    super.hitCallback(owner, target, damage);
     return true;
   }
 }
@@ -57,16 +58,19 @@ export class SeductiveTouch extends Attack {
     }
     return `${owner.name} hit ${target.name} for ${damage} damage!${sed}`;
   }
-  hitCallback() {
+  hitCallback(owner, target, damage) {
+    super.hitCallback(owner, target, damage);
     return true;
   }
 }
 
 export class TelepathicBlast extends Attack {
   hitString(owner, target, damage) {
-    return `${owner.name} got blasted by ${target.name}'s psychic blast for ${damage} damage!`;
+    return `${target.name} got blasted by ${owner.name}'s psychic blast for ${damage} damage!`;
   }
-  hitCallback(owner) {
+
+  hitCallback(owner, target, damage) {
+    super.hitCallback(owner, target, damage);
     return owner.hasTrait('Telepathy');
   }
 }

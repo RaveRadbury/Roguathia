@@ -40,8 +40,21 @@ export default class Monster extends Character {
   }
 
   removeSelf() {
+    if(this._removed) return;
+
+    this._removed = true;
+    this.hp.toMin();
+
+    if(this._lightColor) {
+      GameState.world.removeLighting(this);
+    }
+
     super.removeSelf();
-    GameState.monsters = _.without(GameState.monsters, this);
+
+    GameState.monsters = _.without(
+      GameState.monsters, this
+    );
+
     this.cleanUp();
   }
   

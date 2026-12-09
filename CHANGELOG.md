@@ -1,3 +1,26 @@
+<a name="0.3.11"></a>
+## 0.3.11 (2026-12-09)
+
+### Bug Fixes
+
+* **combat:** splitting monsters can no longer produce zero-HP offspring.
+* **combat:** monster division no longer triggers population-limit eviction.
+* **combat:** generalized faction hostility no longer treats the generic Monster profession as a specific shared allegiance.
+* **combat:** creatures can no longer select themselves as hostile targets.
+* **combat:** electric touch, seductive touch and telepathic blast now execute inherited hit callbacks.
+* **combat:** corrected reversed attacker and victim names in telepathic blast messages.
+* **combat:** random teleportation now selects unoccupied, passable destinations.
+* **combat:** lethal damage no longer triggers teleport-on-hit behavior before death.
+* **combat:** self-inflicted deaths no longer execute self-kill reward processing.
+* **items:** wands now respect explicitly configured starting charge quantities.
+* **monsters:** spawning now validates monster definitions and destination tiles before population-limit eviction.
+* **monsters:** spawning no longer attempts to evict nonexistent or already dying monsters.
+* **monsters:** population-limit eviction now terminates safely if population reduction fails.
+* **monsters:** removed monsters are marked inactive and cannot continue participating in combat.
+* **monsters:** repeated removal and cleanup of the same monster are prevented.
+* **world:** despawned monsters no longer leave stale lighting references behind.
+
+
 <a name="0.3.10"></a>
 ## 0.3.10 (2026-12-09)
 

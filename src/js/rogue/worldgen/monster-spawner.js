@@ -23,6 +23,7 @@ export default class MonsterSpawner {
     }
 
     const numMonsters = Roll(Monsters[chosenName].spawnPattern);
+    if(!chosenName || !Monsters[chosenName]) return;
     
     for(let i = 0; i < numMonsters; i++) {
       const tile = _.sample(GameState.world.getValidTilesInRange(basedOn.x, basedOn.y, basedOn.z, 50, (tile) => basedOn.distBetween(tile) > basedOn.getSight()));
@@ -31,35 +32,58 @@ export default class MonsterSpawner {
   }
 
   static spawnSingle(monsterName, tile) {
-
-    while(GameState.monsters.length >= GameState.upgrades.monsterLimit) {
-
-      // some monsters can be marked important, like Selyk, so they will always spawn and never despawn
-      const firstBadMonster = _.find(GameState.monsters, mon => !mon.important);
-
-      // clean up old monsters
-      firstBadMonster.die({ name: `Selyk's Divine Hand` });
-    }
-
     const monster = Monsters[monsterName];
 
     if(!monster) {
-      Log('MonsterSpawner', `Bad monster ${monsterName}: ${new Error().stack}`);
+      Log('MonsterSpawner', `Bad monster ${monsterName}`);
+      return null;
     }
 
-    if(!tile) {
-      Log('MonsterSpawner', `Bad tile ${JSON.stringify(tile)}`);
+    if(!tile ||
+       !GameState.world.isTileEmpty(tile.x, tile.y, tile.z)) {
+      return null;
+    }
+
+    while(GameState.monsters.length >=
+          GameState.upgrades.monsterLimit) {
+
+      const firstBadMonster = _.find(
+        GameState.monsters,
+        mon => !mon.important && !mon.hp.atMin()
+      );
+
+      if(!firstBadMonster) return null;
+
+      const previousCount = GameState.monsters.length;
+
+      firstBadMonster.die({ name: `Selyk's Divine Hand` });
+
+      if(GameState.monsters.length >= previousCount) {
+        return null;
+      }
+    }
+
+    // Eviction can trigger other behaviors, so check again.
+    if(!GameState.world.isTileEmpty(tile.x, tile.y, tile.z)) {
+      return null;
     }
 
     try {
       const monsterOpts = monster.init();
       monsterOpts.difficulty = monster.difficulty;
-      const monsterInstance = new Monster(tile.x, tile.y, tile.z, monsterOpts);
+
+      const monsterInstance = new Monster(
+        tile.x, tile.y, tile.z, monsterOpts
+      );
+
       monsterInstance._name = monsterName;
 
       return monsterInstance;
-    } catch (e) {
-      Log('MonsterSpawner', `Could not spawn monster ${monsterName}: ${e.stack}`);
+    } catch(e) {
+      Log('MonsterSpawner',
+        `Could not spawn monster ${monsterName}: ${e.stack}`);
+
+      return null;
     }
   }
 }

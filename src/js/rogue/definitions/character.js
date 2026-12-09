@@ -475,8 +475,10 @@ export default class Character extends Entity {
 
     MessageQueue.add({ message: `${this.name} was killed by ${killer.name}!`, type: MessageTypes.COMBAT });
 
-    if(killer.kill) killer.kill(this);
-
+    if(killer !== this && killer.kill) {
+      killer.kill(this);
+    }
+    
     this.removeSelf();
     return true;
   }
@@ -632,13 +634,24 @@ export default class Character extends Entity {
   }
 
   canAttack(entity) {
-    if(entity.hp.atMin()) return false;
-    if(_.contains(this.factions, 'Player') && _.contains(entity.factions, 'Player')) return false;
-    // they have a faction that you are against
-    return _.intersection(entity.factions, this.antiFactions).length > 0 ||
+    if(!entity || entity === this ||
+       entity.hp.atMin()) return false;
 
-      // or you attack everything but your own faction
-      (_.contains(this.antiFactions, 'all') && _.intersection(entity.factions, this.factions).length === 0);
+    if(_.contains(this.factions, 'Player') &&
+       _.contains(entity.factions, 'Player')) return false;
+
+    // Explicit faction hostility takes precedence.
+    if(_.intersection(entity.factions, this.antiFactions).length > 0) {
+      return true;
+    }
+
+    if(!_.contains(this.antiFactions, 'all')) return false;
+
+    // Monster is a generic profession, not a specific allegiance.
+    const ownFactions = _.without(this.factions, 'Monster');
+    const targetFactions = _.without(entity.factions, 'Monster');
+
+    return _.intersection(ownFactions, targetFactions).length === 0;
   }
 
   doAttack(attack, hitNum) {

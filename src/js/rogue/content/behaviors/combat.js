@@ -24,7 +24,9 @@ class TeleportsWhenHitBehavior extends Behavior {
     this.percent = percent;
   }
   takeDamage(me) {
-    if(ROT.RNG.getPercentage() > this.percent) return;
+    if(me.hp.atMin() ||
+       ROT.RNG.getPercentage() > this.percent) return;
+
     GameState.world.placeEntityAtRandomLocation(me);
   }
 }
@@ -87,7 +89,10 @@ class SplitsWhenHitBehavior extends Behavior {
     this.percent = percent;
   }
   takeDamage(me) {
-    if(ROT.RNG.getPercentage() > this.percent || me.hp.atMin()) return;
+    if(ROT.RNG.getPercentage() > this.percent || me.hp.cur < 2) return;
+    // Do not evict existing monsters to make room for a split.
+    if(GameState.monsters.length >=
+      GameState.upgrades.monsterLimit) return;
     const validTiles = GameState.world.getValidTilesInRange(me.x, me.y, me.z, 1, (tile) => GameState.world.isTileEmpty(tile.x, tile.y, tile.z));
     const chosenTile = _.sample(validTiles);
 
