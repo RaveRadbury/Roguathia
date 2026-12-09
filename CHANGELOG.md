@@ -9,6 +9,7 @@
 * **game:** starting a new adventure no longer indiscriminately removes every canvas element from the document.
 * **ui:** fill-height directives now unregister window resize handlers when their Angular scopes are destroyed.
 * **ui:** discarded adventurer interface components are no longer retained through obsolete resize handlers.
+* **rogue:** profession instances no longer accumulate duplicate faction entries in shared configuration arrays.
 
 ### Performance
 
