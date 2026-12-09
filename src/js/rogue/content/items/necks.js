@@ -31,6 +31,7 @@ export class AmuletOfStrangulation extends Neck {
 
     player.die({ name: 'amulet of strangulation' });
   }
+}
 
 @rarity(1)
 @material(Materials.Iron)

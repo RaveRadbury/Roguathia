@@ -122,7 +122,6 @@ export default class Game {
     GameState.world = new World();
     GameState.world.generateWorld({ depth: GameState.upgrades.depth, height: GameState.upgrades.squarity, width: GameState.upgrades.squarity });
     const playerLocations = GameState.world.stairs[0].arrival;
-    );
 
     if(GameState.players.length > 0) {
       Log('Game', 'A second game started somehow.');

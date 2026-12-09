@@ -21,6 +21,8 @@ export class StairsDown extends Stairs {
     if(entity.descend()) {
       return `${entity.name} descended the stairs.`;
     }
+
+    return false;
   }
 }
 export class SelykStairsDown extends Stairs {
@@ -34,6 +36,8 @@ export class SelykStairsDown extends Stairs {
     if(entity.descend()) {
       return `${entity.name} descended the stairs to Selyk's Cellar.`;
     }
+
+    return false;
   }
 }
 export class StairsUp extends Stairs {

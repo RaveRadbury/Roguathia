@@ -136,8 +136,6 @@ export class Attack extends Abstract {
       }, i * (Settings.game.turnDelay / 5));
     });
   }
-
-  }
   
   use(owner, target, attackNum, launcherBoost = 0) {
     target._attackedBy = owner;
