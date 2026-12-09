@@ -14,8 +14,9 @@ import * as Victories from '../constants/victories';
 
 import Log from '../lib/logger';
 
+let sharedDisplay = null;
+
 export default class Game {
-  let sharedDisplay = null;
   constructor() {
     if(!sharedDisplay) {
       sharedDisplay = new ROT.Display({
