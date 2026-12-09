@@ -299,7 +299,7 @@ export default class Character extends Entity {
     if(!this.equipment[slot]) this.equipment[slot] = [];
     this.equipment[slot].push(item);
     this.breakConduct('stubborn');
-    if(this.getParentType() !== 'hands') {
+    if(slot !== 'hands') {
       this.breakConduct('nudist');
     }
     if(item.equip) item.equip(this);
@@ -308,26 +308,44 @@ export default class Character extends Entity {
 
   getWorseItemsThan(item) {
     const slot = item.getParentType();
-    return _(this.equipment[slot]).filter((equip) => equip.value() < item.value() && item.bucName !== 'cursed');
+    return _(this.equipment[slot] || [])
+      .filter(equip => !equip.isCursed() && equip.value() < item.value())
+      .sortBy(equip => equip.value())
+      .value();
+  }
+
+  getEquipmentReplacements(item) {
+    const slot = item.getParentType();
+    const totalSlots = this.raceInst.slots[slot] || 0;
+
+    if(item.slotsTaken > totalSlots) return null;
+
+    let freeSlots = totalSlots - this.slotsTaken(slot);
+    const replacements = [];
+
+    if(freeSlots >= item.slotsTaken) return replacements;
+
+    const worseItems = this.getWorseItemsThan(item);
+
+    for(const equip of worseItems) {
+      replacements.push(equip);
+      freeSlots += equip.slotsTaken;
+      if(freeSlots >= item.slotsTaken) return replacements;
+    }
+
+    return null;
   }
 
   shouldEquip(item) {
-    const slot = item.getParentType();
-    if(this.raceInst.slots[slot] > 0 && this.canEquip(item)) return true;
-    const lowerItems = this.getWorseItemsThan(item);
-    return lowerItems.length < item.slotsTaken;
+    return this.getEquipmentReplacements(item) !== null;
   }
 
   tryEquip(item) {
-    if(!this.canEquip(item) || !this.shouldEquip(item)) return false;
-    const worseItems = this.getWorseItemsThan(item);
-    if(worseItems.length < item.slotsTaken) return false; // cursed items
+    const replacements = this.getEquipmentReplacements(item);
+    if(replacements === null) return false;
 
-    if(worseItems.length > 0) {
-      for(let i=0; i<item.slotsTaken; i++) {
-        this.unequip(worseItems[i]);
-      }
-    }
+    _.each(replacements, equip => this.unequip(equip));
+    this.removeFromInventory(item);
     this.equip(item);
     return true;
   }
@@ -338,6 +356,7 @@ export default class Character extends Entity {
     this.equipment[slot] = _.without(this.equipment[slot], item);
     this.inventory.push(item);
     if(item.unequip) item.unequip(this);
+    this.flushTraits();
   }
   // endregion
 
