@@ -89,6 +89,7 @@ export default class Character extends Entity {
     this.xp.max = this.calcLevelXp(this.level);
     this.hp.toMax();
     this.mp.toMax();
+  } 
 
   // region Static functions
   calcLevelXp(level) {
@@ -478,12 +479,12 @@ export default class Character extends Entity {
       return this.stepRandomly();
     }
 
-    const step = path[0];
+    const path = [];
     const addPath = (x, y) => path.push({ x, y });
     basePath.compute(this.x, this.y, addPath);
 
     path.shift();
-    const step = path.shift();
+    const step = path[0];
     if(!step) return false;
 
     const blockingEntityInfo = (path) => {
