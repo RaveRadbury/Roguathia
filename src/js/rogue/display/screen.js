@@ -2,7 +2,7 @@
 import _ from 'lodash';
 import SETTINGS from '../constants/settings';
 import GameState from '../init/gamestate';
-import { getPanes, drawDividers, drawLine } from './layout';
+import { getPanes, drawDividers, drawLine, drawCenteredLine } from './layout';
 
 export class Screen {
   static enter() {}
@@ -57,13 +57,13 @@ export class SingleScrollingScreen extends ScrollingScreen {
   }
   static render(display) {
     display.clear();
-    this.drawLeftText(display, 0, this.title);
-    this.drawLeftText(display, 1, _.repeat('-', this.title.length));
+    drawCenteredLine(display, 0, 0, this.title, SETTINGS.screen.width);
+    drawCenteredLine(display, 0, 1, _.repeat('-', this.title.length), SETTINGS.screen.width);
 
     const remainingHeight = SETTINGS.screen.height - 3;
     const slice = this.scrollContent.slice(this.currentIndex, remainingHeight+this.currentIndex);
     for(let i = 0; i < remainingHeight; i++) {
-      this.drawLeftTextNoTrim(display, i+2, slice[i]);
+      drawCenteredLine(display, 0, i+2, slice[i], SETTINGS.screen.width);
     }
     
     const game = GameState.game;
@@ -111,19 +111,19 @@ export class SplitScrollingScreen extends ScrollingScreen {
       index + remainingHeight
     );
 
-    drawLine(
+    drawCenteredLine(
       display, pane.x, pane.y,
       title, pane.width
     );
 
-    drawLine(
+    drawCenteredLine(
       display, pane.x, pane.y + 1,
       _.repeat('-', Math.min(title.length, pane.width)),
       pane.width
     );
 
     _.each(slice, (line, i) => {
-      drawLine(
+      drawCenteredLine(
         display,
         pane.x,
         pane.y + i + 2,

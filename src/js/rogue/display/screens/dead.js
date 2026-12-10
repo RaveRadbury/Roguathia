@@ -4,7 +4,7 @@ import { SingleVanquishedScreen, SplitVanquishedScreen } from './vanquished';
 import GameState from '../../init/gamestate';
 import ChangeTitle from '../../lib/page-title';
 import Settings from '../../constants/settings';
-import { getPanes, drawDividers, drawLine } from '../layout';
+import { getPanes, drawDividers, drawLine, drawCenteredLine } from '../layout';
 import { getIdentityParts, drawParts, fitFields } from '../hud';
 
 function tombText(text, width) {
@@ -77,15 +77,19 @@ for(let i = 0; i < tombstone.length; i++) {
 
     const infoY = startY + tombstone.length + 1;
 
+    const parts = getIdentityParts(player, pane.width);
+    const length = parts.reduce((n, part) => n + part.text.length, 0);
+    const offset = Math.max(0, Math.floor((pane.width - length) / 2));
+
     drawParts(
       display,
-      pane.x,
+      pane.x + offset,
       infoY,
-      getIdentityParts(player, pane.width),
-      pane.width
+      parts,
+      pane.width - offset
     );
 
-    drawLine(
+    drawCenteredLine(
       display,
       pane.x,
       infoY + 1,
@@ -100,7 +104,7 @@ for(let i = 0; i < tombstone.length; i++) {
       pane.width
     );
 
-    drawLine(
+    drawCenteredLine(
       display,
       pane.x,
       infoY + 2,
@@ -128,7 +132,7 @@ for(let i = 0; i < tombstone.length; i++) {
     const floor = player.z + 1;
     let y = 18;
 
-    drawLine(
+    drawCenteredLine(
       display,
       0,
       y++,
@@ -136,7 +140,7 @@ for(let i = 0; i < tombstone.length; i++) {
       Settings.screen.width
     );
 
-    drawLine(
+    drawCenteredLine(
       display,
       0,
       y++,
@@ -144,7 +148,7 @@ for(let i = 0; i < tombstone.length; i++) {
       Settings.screen.width
     );
 
-    drawLine(
+    drawCenteredLine(
       display,
       0,
       y++,

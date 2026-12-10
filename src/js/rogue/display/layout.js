@@ -120,3 +120,15 @@ export function drawLine(display, x, y, text, width, fg) {
     display.draw(x + i, y, line[i], fg);
   }
 }
+
+export function drawCenteredLine(display, x, y, text, width) {
+  const line = String(text == null ? '' : text)
+    .trim()
+    .substring(0, Math.max(0, width));
+
+  const offset = Math.max(0,
+    Math.floor(width / 2) - Math.floor(line.length / 2)
+  );
+
+  drawLine(display, x + offset, y, line, width - offset);
+}
