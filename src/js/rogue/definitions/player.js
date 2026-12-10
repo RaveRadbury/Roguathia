@@ -26,7 +26,6 @@ export default class Player extends Character {
     this.totalKpEarned = 0;
     this.conquest = {};
     
-    this.name = _.trunc(this.name, { length: Settings.game.nameLength, omission: '' });
     this.brokenConduct.stubborn = false;
     this.getDefaultExploreBehavior(opts.template);
   }

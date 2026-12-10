@@ -7,6 +7,7 @@ import GameState from '../../init/gamestate';
 import Settings from '../../constants/settings';
 import ChangeTitle from '../../lib/page-title';
 import { getPanes, drawDividers, drawLine } from '../layout';
+import { formatIdentity, fitFields } from '../hud';
 
 export class GameScreen extends Screen {
 
@@ -238,9 +239,32 @@ export class SingleGameScreen extends GameScreen {
   }
 
   static drawHUD(display, player) {
-    const tag = `${player.name} the ${player.getAlign()} ${player.gender} level ${player.level} ${player.race} ${player.professionInst.title} (${player.xp.cur}/${player.xp.max})`;
-    const stats = `STR:${player.getStr()} DEX:${player.getDex()} CON:${player.getCon()} INT:${player.getInt()} WIS:${player.getWis()} CHA:${player.getCha()} AC:${player.getAC()}`;
-    const miscInfo = `Floor:${1+GameState.currentFloor} (${GameState.world.tiles[GameState.currentFloor].shortMapName}) $:${player.gold} HP:${player.hp.cur}/${player.hp.max} MP:${player.mp.cur}/${player.mp.max} Turn:${player.currentTurn}`;
+
+    const width = Settings.screen.width;
+
+    const tag = formatIdentity(player, width, true);
+
+    const stats = fitFields(width, [
+      `STR:${player.getStr()}`,
+      `DEX:${player.getDex()}`,
+      `CON:${player.getCon()}`,
+      `INT:${player.getInt()}`,
+      `WIS:${player.getWis()}`,
+      `CHA:${player.getCha()}`,
+      `AC:${player.getAC()}`
+    ]);
+
+    const miscInfo = fitFields(width, [
+      `HP:${player.hp.cur}/${player.hp.max}`,
+      `MP:${player.mp.cur}/${player.mp.max}`,
+      `Lv.${player.level}`,
+      `XP:${player.xp.cur}/${player.xp.max}`,
+      `F:${player.z + 1}`,
+      `(${GameState.world.tiles[player.z].shortMapName})`,
+      `$:${player.gold}`,
+      `T:${player.currentTurn}`
+    ]);
+
 
     for(let y = 1; y <= 3; y++) {
       for(let x = 0; x < Settings.screen.width; x++) {
@@ -314,20 +338,18 @@ export class SplitGameScreen extends GameScreen {
 
     const bottom = y + height - 1;
 
-    const topString =
-      `${player.name} ` +
-      `${player.getAlign().substring(0, 3)} ` +
-      `${player.gender.substring(0, 3)} ` +
-      `${player.race.substring(0, 3)} ` +
-      `${player.profession.substring(0, 3)}`;
 
-    const bottomString =
-      `HP:${player.hp.cur}/${player.hp.max} ` +
-      `MP:${player.mp.cur}/${player.mp.max} ` +
-      `Lv.${player.level} ` +
-      `XP:${player.xp.cur}/${player.xp.max} ` +
-      `F:${player.z + 1} ` +
-      `T:${player.currentTurn}`;
+    const topString = formatIdentity(player, width);
+
+    const bottomString = fitFields(width, [
+      `HP:${player.hp.cur}/${player.hp.max}`,
+      `MP:${player.mp.cur}/${player.mp.max}`,
+      `Lv.${player.level}`,
+      `XP:${player.xp.cur}/${player.xp.max}`,
+      `F:${player.z + 1}`,
+      `T:${player.currentTurn}`
+    ]);
+
 
     drawLine(
       display, x, bottom - 1, topString, width

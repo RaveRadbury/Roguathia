@@ -2,6 +2,10 @@
 
 ### Features
 
+* **display:** added Unicode gender and alignment symbols to adventurer HUDs.
+* **display:** added unique two-letter race and profession abbreviations.
+* **display:** added adaptive HUD formatting based on available viewport cells.
+* **display:** prioritized vital statistics when rendering narrow adventurer viewports.
 * **display:** bounded adaptive viewport dimensions according to party arrangement.
 * **display:** prevented excessive dungeon rendering on large displays and at reduced browser zoom levels.
 * **display:** restored bounded viewport dimensions when focusing on a single adventurer.
@@ -25,6 +29,9 @@
 
 ### Bug Fixes
 
+* **character:** removed destructive truncation of adventurer names.
+* **display:** preserved complete character names whenever available viewport space permits.
+* **display:** prevented partial rendering of lower-priority HUD fields.
 * **display:** corrected camera boundaries when the viewport exceeds dungeon dimensions.
 * **display:** corrected split-screen coordinate calculations to account for separators and integer cell dimensions.
 * **display:** prevented adventurer HUD text from overflowing into adjacent viewports.
