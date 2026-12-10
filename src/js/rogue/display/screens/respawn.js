@@ -33,9 +33,9 @@ export default class RespawnScreen extends Screen {
       return Math.sqrt(a*a + b*b);
     };
 
-    while(inBadZone) {
-      const myX = ROT.RNG.getUniformInt(0, SETTINGS.screen.width);
-      const myY = ROT.RNG.getUniformInt(0, SETTINGS.screen.height);
+    for(let attempt = 0; attempt < 100 && inBadZone; attempt++) {
+      const myX = ROT.RNG.getUniformInt(0, SETTINGS.screen.width - 1);
+      const myY = ROT.RNG.getUniformInt(0, SETTINGS.screen.height - 1);
       const me = { x: myX, y: myY };
 
       if(_.filter(this.stars, (star) => distBetween(me, star) < 4).length !== 0 ||
@@ -48,7 +48,7 @@ export default class RespawnScreen extends Screen {
       star = { x: myX, y: myY, phase: ROT.RNG.getUniformInt(0, this.phases.length-1) };
     }
 
-    this.stars.push(star);
+    if(star) this.stars.push(star);
   }
 
   static drawStars(display) {

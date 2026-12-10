@@ -18,3 +18,16 @@ script(type="text/ng-template", id="options-tab")
 
         div {{logStatus}}
         div.text-danger(ng-if="storageError") Storage error: {{storageError}}
+
+    .row.margin-bottom-20
+      .col-xs-12
+        h4 Display
+
+        label Party Arrangement
+        select.form-control(ng-model="displaySettings.layout", ng-change="changePartyLayout()")
+          option(value="1x4") 1 x 4 - Vertical
+          option(value="2x2") 2 x 2 - Quadrants
+          option(value="4x1") 4 x 1 - Horizontal
+
+        div Changes apply immediately during gameplay.
+    

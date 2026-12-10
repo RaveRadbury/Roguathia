@@ -2,6 +2,7 @@
 import _ from 'lodash';
 import SETTINGS from '../constants/settings';
 import GameState from '../init/gamestate';
+import { getPanes, drawDividers, drawLine } from './layout';
 
 export class Screen {
   static enter() {}
@@ -9,8 +10,14 @@ export class Screen {
   static render() {}
   static handleInput() {}
   static drawCenterText(display, y, text, divisor = 2, xOffset = 0) {
-    const x = xOffset + Math.floor(SETTINGS.screen.width/divisor) - Math.floor(text.length/2);
-    display.drawText(x, y, text);
+    const width = Math.floor(SETTINGS.screen.width * 2 / divisor);
+
+    const x = xOffset + Math.max(
+      0, Math.floor((width - text.length) / 2)
+    );
+
+    drawLine(display, x, y, text, width - (x - xOffset));
+
     return { x, y };
   }
   static drawLeftCenterText(display, y, text) {
@@ -20,12 +27,10 @@ export class Screen {
     return this.drawCenterText(display, y, text, 4, SETTINGS.screen.width/2);
   }
   static drawLeftText(display, y, text, xOffset = 0) {
-    display.drawText(xOffset, y, text);
+    drawLine(display, xOffset, y, text, SETTINGS.screen.width - xOffset);
   }
   static drawLeftTextNoTrim(display, y, text = '', xOffset = 0) {
-    for(let i = 0; i < text.length; i++) {
-      display.draw(i+xOffset, y, text[i]);
-    }
+    drawLine(display, xOffset, y, text, SETTINGS.screen.width - xOffset);
   }
   static padText(text, width) {
     return _.pad(text, width);
@@ -76,37 +81,91 @@ export class SingleScrollingScreen extends ScrollingScreen {
 }
 
 export class SplitScrollingScreen extends ScrollingScreen {
+
   static enter() {
-    this.currentIndices = _.map(GameState.players, () => 0);
+    this.currentIndices = _.map(
+      GameState.players, () => 0
+    );
 
-    const width = SETTINGS.screen.width / 2;
-    const height = GameState.players.length > 2 ? (SETTINGS.screen.height / 2): SETTINGS.screen.height;
-
-    this.tlCoords = [
-      { x: 0, y: 0 },
-      { x: width+1, y: 0 },
-      { x: 0, y: height+1 },
-      { x: width+1, y: height+1 }
-    ];
-  }
-  static isDone() {
-    return _.every(this.currentIndices, (index) => index === true);
+    this.geometry = getPanes(
+      SETTINGS.screen.width,
+      SETTINGS.screen.height,
+      GameState.players.length
+    );
   }
 
-  static drawBorder(display) {
+  static drawList(display, playerIndex) {
+    const pane = this.geometry.panes[playerIndex];
 
-    const middleX = SETTINGS.screen.width / 2;
-    for (let i = 0; i < SETTINGS.screen.height; i++) {
-      display.draw(middleX, i, '‖');
-    }
+    const title = this.title[playerIndex];
+    const content = this.scrollContent[playerIndex];
 
-    if (GameState.players.length > 2) {
-      const middleY = SETTINGS.screen.height / 2;
-      for (let i = 0; i < SETTINGS.screen.width; i++) {
-        display.draw(i, middleY, '=');
+    const remainingHeight = Math.max(
+      1, pane.height - 3
+    );
+
+    const index = this.currentIndices[playerIndex];
+
+    const slice = content.slice(
+      index,
+      index + remainingHeight
+    );
+
+    drawLine(
+      display, pane.x, pane.y,
+      title, pane.width
+    );
+
+    drawLine(
+      display, pane.x, pane.y + 1,
+      _.repeat('-', Math.min(title.length, pane.width)),
+      pane.width
+    );
+
+    _.each(slice, (line, i) => {
+      drawLine(
+        display,
+        pane.x,
+        pane.y + i + 2,
+        line,
+        pane.width
+      );
+    });
+
+    return index + remainingHeight >= content.length;
+  }
+
+  static render(display) {
+    display.clear();
+
+    const completed = _.map(
+      this.currentIndices,
+      (index, i) => this.drawList(display, i)
+    );
+
+    drawDividers(display, this.geometry);
+
+    const game = GameState.game;
+
+    game.defer(() => {
+      if(game.currentScreen !== this) return;
+
+      if(_.every(completed)) {
+        this.changeScreenWithDelay(
+          this.nextScreen, 6000
+        );
+      } else {
+        this.currentIndices = _.map(
+          this.currentIndices,
+          (index, i) => completed[i] ? index : index + 1
+        );
+
+        this.render(display);
       }
-    }
+    }, 2000);
   }
+}
+
 
   static drawList(display, playerIndex) {
 

@@ -6,21 +6,34 @@ import MessageQueue from '../message-handler';
 import GameState from '../../init/gamestate';
 import Settings from '../../constants/settings';
 import ChangeTitle from '../../lib/page-title';
+import { getPanes, drawDividers, drawLine } from '../layout';
 
 export class GameScreen extends Screen {
 
-  static getScreenOffsets(centerPoint = GameState.players[0], width = Settings.screen.width, height = Settings.screen.height) {
-    let topLeftX = Math.max(0, centerPoint.x - Math.round(width/2));
-    topLeftX = Math.min(topLeftX, GameState.world.width - width);
+  static getScreenOffsets(
+    centerPoint = GameState.players[0],
+    width = Settings.screen.width,
+    height = Settings.screen.height
+  ) {
+    const floor = GameState.world.tiles[centerPoint.z];
 
-    let topLeftY = Math.max(0, centerPoint.y - Math.round(height/2));
-    topLeftY = Math.min(topLeftY, GameState.world.height - height);
+    const mapWidth = floor.length;
+    const mapHeight = floor[0].length;
 
     return {
-      x: topLeftX,
-      y: topLeftY
+      x: Math.max(0, Math.min(
+        centerPoint.x - Math.floor(width / 2),
+        mapWidth - width
+      )),
+
+      y: Math.max(0, Math.min(
+        centerPoint.y - Math.floor(height / 2),
+        mapHeight - height
+      ))
     };
   }
+
+
 
   static drawTiles(display, centerPoint, options = { width: Settings.screen.width, height: Settings.screen.height, offset: this.getScreenOffsets(), gameOffset: { x: 0, y: 0 } }) {
 
@@ -75,8 +88,22 @@ export class GameScreen extends Screen {
     const warningColors = ['#fff', '#0f0', '#ff0', '#ffa500', '#f00', '#ff0'];
     const ambientLight = [30, 30, 30];
 
-    for(let x = offset.x; x < offset.x + width; x++) {
-      for(let y = offset.y; y < offset.y + height; y++) {
+    const floor = world.tiles[zLevel];
+
+    const right = Math.min(
+      offset.x + width,
+      floor.length
+    );
+
+    for(let x = offset.x; x < right; x++) {
+      if(!floor[x]) continue;
+
+      const bottom = Math.min(
+        offset.y + height,
+        floor[x].length
+      );
+
+      for(let y = offset.y; y < bottom; y++) {
         const hasTelepathy = hasValid('Telepathy', x, y);
         const hasClairvoyance = hasValid('Clairvoyance', x, y);
         const hasWarning = hasValid('Warning', x, y);
@@ -159,13 +186,31 @@ export class GameScreen extends Screen {
     ChangeTitle(`Dungeoneering${playerString}`);
   }
 
-  static redrawHp(display, foreground, player, string, x = 0, y = Settings.screen.height - 1) {
-    const str = (''+player.hp.cur);
-    const index = string.indexOf(`HP:${player.hp.cur}`)+3;
-    const length = str.length;
-    const strIdx = 0;
-    for(let i = index; i < index+length; i++) {
-      display.draw(x+i, y, str[strIdx], foreground);
+  static redrawHp(
+    display,
+    foreground,
+    player,
+    string,
+    x = 0,
+    y = Settings.screen.height - 1,
+    width = Settings.screen.width
+  ) {
+    const hp = String(player.hp.cur);
+    const start = string.indexOf(`HP:${hp}`);
+
+    if(start === -1) return;
+
+    for(let i = 0; i < hp.length; i++) {
+      const column = start + 3 + i;
+
+      if(column >= width) break;
+
+      display.draw(
+        x + column,
+        y,
+        hp[i],
+        foreground
+      );
     }
   }
 }
@@ -186,7 +231,7 @@ export class SingleGameScreen extends GameScreen {
     for(let y = 0; y < 3; y++) {
       const messageObj = GameState.messages[y];
       if(!messageObj || messageObj.turn < player.currentTurn - 4) continue;
-      display.drawText(0, y, messageObj.message);
+      drawLine(display, 0, y, messageObj.message, Settings.screen.width);
     }
 
     MessageQueue.viewAllMessages();
@@ -203,9 +248,9 @@ export class SingleGameScreen extends GameScreen {
       }
     }
 
-    display.drawText(0, Settings.screen.height - 3, tag);
-    display.drawText(0, Settings.screen.height - 2, stats);
-    display.drawText(0, Settings.screen.height - 1, miscInfo);
+    drawLine(display, 0, Settings.screen.height - 3, tag, Settings.screen.width);
+    drawLine(display, 0, Settings.screen.height - 2, stats, Settings.screen.width);
+    drawLine(display, 0, Settings.screen.height - 1, miscInfo, Settings.screen.width);
 
     if(player.hp.ltePercent(20)) {
       this.redrawHp(display, '#7f0000', player, miscInfo);
@@ -227,73 +272,86 @@ export class SingleGameScreen extends GameScreen {
 
 export class SplitGameScreen extends GameScreen {
 
-  static enter() {
-    this.width = GameState.players.length > 2 ? (Settings.screen.width / 2) : Settings.screen.width;
-    this.height = Settings.screen.height / 2;
-
-    this.tlCoords = [
-      { x: 0, y: 0 },
-      { x: 0, y: this.height+1 },
-      { x: this.width+1, y: 0 },
-      { x: this.width+1, y: this.height+1 }
-    ];
-
-    this.hudCoords = [
-      { x: 0, y: this.height-1 },
-      { x: 0, y: (this.height*2)-1 },
-      { x: this.width+1, y: this.height-1 },
-      { x: this.width+1, y: (this.height*2)-1 }
-    ];
-  }
-
   static render(display) {
     super.render(display);
 
+    const { width, height } = Settings.screen;
+
+    const geometry = getPanes(
+      width,
+      height,
+      GameState.players.length
+    );
+
     _.each(GameState.players, (player, i) => {
-      this.drawTiles(display, player, { width: this.width, height: this.height, offset: this.getScreenOffsets(player, this.width, this.height), gameOffset: this.tlCoords[i] });
-      this.drawHUDs(display, player, this.hudCoords[i]);
+      const pane = geometry.panes[i];
+      const mapHeight = Math.max(1, pane.height - 2);
+
+      this.drawTiles(display, player, {
+        width: pane.width,
+        height: mapHeight,
+
+        offset: this.getScreenOffsets(
+          player,
+          pane.width,
+          mapHeight
+        ),
+
+        gameOffset: {
+          x: pane.x,
+          y: pane.y
+        }
+      });
+
+      this.drawHUDs(display, player, pane);
     });
 
-    this.drawBorder(display);
+    drawDividers(display, geometry);
   }
 
-  static drawBorder(display) {
+  static drawHUDs(display, player, pane) {
+    const { x, y, width, height } = pane;
 
-    const middleY = Settings.screen.height / 2;
-    for(let i = 0; i < Settings.screen.width; i++) {
-      display.draw(i, middleY, '=');
-    }
+    const bottom = y + height - 1;
 
-    if(GameState.players.length > 2) {
-      const middleX = Settings.screen.width / 2;
-      for(let i = 0; i < Settings.screen.height; i++) {
-        display.draw(middleX, i, '‖');
-      }
-    }
+    const topString =
+      `${player.name} ` +
+      `${player.getAlign().substring(0, 3)} ` +
+      `${player.gender.substring(0, 3)} ` +
+      `${player.race.substring(0, 3)} ` +
+      `${player.profession.substring(0, 3)}`;
 
-    this.drawLeftCenterText(display, middleY, `Floor:${GameState.currentFloor+1} (${GameState.world.tiles[GameState.currentFloor].shortMapName})`);
-    this.drawRightCenterText(display, middleY, `Turns:${_.max(GameState.players, 'currentTurn').currentTurn}`);
-  }
+    const bottomString =
+      `HP:${player.hp.cur}/${player.hp.max} ` +
+      `MP:${player.mp.cur}/${player.mp.max} ` +
+      `Lv.${player.level} ` +
+      `XP:${player.xp.cur}/${player.xp.max} ` +
+      `F:${player.z + 1} ` +
+      `T:${player.currentTurn}`;
 
-  static stripTo3(string) {
-    return string.substring(0, 3);
-  }
+    drawLine(
+      display, x, bottom - 1, topString, width
+    );
 
-  static drawHUDs(display, player, hudCoords) {
-    const { x, y } = hudCoords;
-
-    const topString = `${player.name} ${this.stripTo3(player.getAlign())} ${this.stripTo3(player.gender)} ${this.stripTo3(player.race)} ${this.stripTo3(player.profession)}`;
-    const bottomString = `Lv.${player.level} (${player.xp.cur}/${player.xp.max}) HP:${player.hp.cur}/${player.hp.max} MP:${player.mp.cur}/${player.mp.max}`;
-
-    display.drawText(x, y-1, topString);
-    display.drawText(x, y, bottomString);
+    drawLine(
+      display, x, bottom, bottomString, width
+    );
 
     if(player.hp.ltePercent(20)) {
-      this.redrawHp(display, '#7f0000', player, bottomString, x, y);
+      this.redrawHp(
+        display, '#ff0000', player,
+        bottomString, x, bottom, width
+      );
     } else if(player.hp.ltePercent(50)) {
-      this.redrawHp(display, '#ffd700', player, bottomString, x, y);
+      this.redrawHp(
+        display, '#ffd700', player,
+        bottomString, x, bottom, width
+      );
     }
   }
 
-  static get split() { return SingleGameScreen; }
+  static get split() {
+    return SingleGameScreen;
+  }
 }
+

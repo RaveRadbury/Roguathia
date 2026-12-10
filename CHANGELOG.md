@@ -2,6 +2,12 @@
 
 ### Features
 
+* **display:** added adaptive viewport sizing based on available browser dimensions.
+* **display:** landscape desktop displays now allocate approximately one-quarter of the viewport to dungeon rendering.
+* **display:** narrow and portrait displays now provide a full-width dungeon viewport.
+* **display:** added selectable vertical (1x4), quadrant (2x2), and horizontal (4x1) party arrangements.
+* **options:** display arrangement preferences persist across browser sessions.
+* **display:** conquest and conduct reports respect the selected party arrangement.
 * **logging:** added persistent IndexedDB-backed storage for gameplay messages and developer diagnostics.
 * **logging:** adventure histories now survive successive runs and browser refreshes.
 * **logging:** assigned unique identifiers to individual adventures.
@@ -14,8 +20,22 @@
 * **options:** added Clear Logs with explicit confirmation.
 * **options:** added stored, pending and failed message counters.
 
+### Bug Fixes
+
+* **display:** corrected camera boundaries when the viewport exceeds dungeon dimensions.
+* **display:** corrected split-screen coordinate calculations to account for separators and integer cell dimensions.
+* **display:** prevented adventurer HUD text from overflowing into adjacent viewports.
+* **display:** corrected HP digit rendering when applying warning colors.
+* **display:** prevented potentially unbounded decorative star placement searches on small displays.
+* **ui:** added mobile viewport metadata.
+* **ui:** removed rigid minimum-width constraints.
+* **ui:** eliminated excessive empty upgrade and character panel space on narrow displays.
+
 ### Performance
 
+* **display:** responsive resizing reuses the existing shared ROT.js display.
+* **display:** tile rendering skips coordinates beyond actual dungeon boundaries.
+* **display:** resize observers and fallback listeners are released during game cleanup.
 * **logging:** separated historical message storage from AngularJS rendering.
 * **logging:** batched asynchronous database writes.
 * **logging:** limited rendered history without imposing an event retention limit.
@@ -24,6 +44,7 @@
 
 ### Development
 
+* **build:** added deployment support for the adaptive display stylesheet.
 * **build:** restored HTML compilation from Jade source templates in GitHub Actions.
 * **build:** deployed newly compiled HTML alongside the JavaScript bundle.
 

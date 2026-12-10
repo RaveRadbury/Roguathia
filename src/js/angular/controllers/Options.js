@@ -2,8 +2,31 @@ import module from '../module';
 import GameState from '../../rogue/init/gamestate';
 import LogStore from '../../rogue/lib/log-store';
 import _ from 'lodash';
+import { getLayout, setLayout } from '../../rogue/display/layout';
 
 module.controller('Options', ($scope, $interval) => {
+  
+  $scope.displaySettings = {
+    layout: getLayout()
+  };
+
+  $scope.changePartyLayout = () => {
+    if(!setLayout($scope.displaySettings.layout)) return;
+
+    const game = GameState.game;
+
+    if(!game || !game.currentScreen ||
+       !game.currentScreen.split) return;
+
+    game.resizeDisplay(false);
+
+    if(GameState.players.length > 1 &&
+       !GameState.splitScreen) {
+      game.changeSplitScreen();
+    } else {
+      game.refresh();
+    }
+  };
 
   $scope.seppuku = () => {
     _.each(GameState.players, p => {

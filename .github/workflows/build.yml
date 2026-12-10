@@ -80,6 +80,9 @@ jobs:
           cp dist/js/main.min.js site/js/main.min.js
           cp dist/version.json site/version.json
           cp dist/index.html site/index.html
+          mkdir -p site/css
+          cp src/css/adaptive.css site/css/adaptive.css
+
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

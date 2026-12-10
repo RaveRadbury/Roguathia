@@ -14,6 +14,7 @@ import * as Victories from '../constants/victories';
 
 import Log from '../lib/logger';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
+import { getGrid } from '../display/layout';
 
 let sharedDisplay = null;
 
@@ -50,6 +51,83 @@ export default class Game {
     _.each(['keydown', 'keypress'], (event) => bindToScreen(event));
   }
   
+  attachDisplay(area) {
+    this.displayArea = area;
+
+    this.resizeDisplay(false);
+
+    if(window.ResizeObserver) {
+      this.resizeObserver = new window.ResizeObserver(() => {
+        this.resizeDisplay();
+      });
+
+      this.resizeObserver.observe(area);
+    } else {
+      this.resizeListener = () => this.resizeDisplay();
+
+      window.addEventListener(
+        'resize',
+        this.resizeListener
+      );
+    }
+  }
+
+  resizeDisplay(redraw = true) {
+    if(!this.display || !this.displayArea) return false;
+
+    // Postgame screens have their own animation timers.
+    // Don't restart them by redrawing on resize.
+    if(this.currentScreen &&
+       !this.currentScreen.split &&
+       this.currentScreen.name !== 'LoadScreen') {
+      return false;
+    }
+
+    const count = GameState.players.length ||
+      GameState.extra.players || 1;
+
+    const { rows } = getGrid(count);
+
+    const options = this.display.getOptions();
+    const canvas = this.display.getContainer();
+
+    const glyphHeight = canvas.height / options.height;
+
+    // At least eight rows per adventurer,
+    // with a minimum of 24 rows overall.
+    const minimumRows = Math.max(
+      24,
+      rows * 8 + rows - 1
+    );
+
+    this.displayArea.style.minHeight =
+      `${Math.ceil(minimumRows * glyphHeight)}px`;
+
+    const [width, height] = this.display.computeSize(
+      this.displayArea.clientWidth,
+      this.displayArea.clientHeight
+    );
+
+    if(width < 1 || height < 1) return false;
+
+    if(width === options.width &&
+       height === options.height) {
+      return false;
+    }
+
+    SETTINGS.screen.width = width;
+    SETTINGS.screen.height = height;
+
+    this.display.setOptions({ width, height });
+    this.display.clear();
+
+    if(redraw && this.currentScreen) {
+      this.refresh();
+    }
+
+    return true;
+  }
+
   defer(callback, delay) {
     const timer = setTimeout(() => {
       this.timers = _.without(this.timers, timer);
@@ -125,6 +203,7 @@ export default class Game {
     this.currentScreen = screen;
 
     if(this.currentScreen) {
+      this.resizeDisplay(false);
       this.currentScreen.enter(this.display);
       this.refresh();
     }
@@ -192,6 +271,21 @@ export default class Game {
   }
 
   cleanUp() {
+    if(this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    if(this.resizeListener) {
+      window.removeEventListener(
+        'resize',
+        this.resizeListener
+      );
+
+      this.resizeListener = null;
+    }
+
+    this.displayArea = null;    
     _.each(this.timers, timer => clearTimeout(timer));
     this.timers = [];
 
