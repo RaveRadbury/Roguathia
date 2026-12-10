@@ -83,30 +83,45 @@ export default class Game {
       return false;
     }
 
-    const count = GameState.players.length ||
-      GameState.extra.players || 1;
+    const count = this.currentScreen === SingleGameScreen
+      ? 1
+      : GameState.players.length || GameState.extra.players || 1;
 
-    const { rows } = getGrid(count);
+    const { columns, rows } = getGrid(count);
 
     const options = this.display.getOptions();
     const canvas = this.display.getContainer();
 
     const glyphHeight = canvas.height / options.height;
 
-    // At least eight rows per adventurer,
-    // with a minimum of 24 rows overall.
-    const minimumRows = Math.max(
-      24,
-      rows * 8 + rows - 1
+    // Bound each adventurer's viewport according
+    // to the selected party arrangement.
+    const maxPaneWidth = columns === 1 ? 80 : 40;
+    const maxPaneHeight = rows === 1 ? 24 : 12;
+
+    // Include the separator cells between panes.
+    const maxWidth = columns * maxPaneWidth + columns - 1;
+    const maxHeight = rows * maxPaneHeight + rows - 1;
+
+    const minimumRows = Math.min(
+      maxHeight,
+      Math.max(24, rows * 8 + rows - 1)
     );
 
     this.displayArea.style.minHeight =
       `${Math.ceil(minimumRows * glyphHeight)}px`;
 
-    const [width, height] = this.display.computeSize(
-      this.displayArea.clientWidth,
-      this.displayArea.clientHeight
-    );
+    this.displayArea.style.maxHeight =
+      `${Math.floor(maxHeight * glyphHeight)}px`;
+
+    const [availableWidth, availableHeight] =
+      this.display.computeSize(
+        this.displayArea.clientWidth,
+        this.displayArea.clientHeight
+      );
+
+    const width = Math.min(availableWidth, maxWidth);
+    const height = Math.min(availableHeight, maxHeight);
 
     if(width < 1 || height < 1) return false;
 

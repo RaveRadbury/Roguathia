@@ -2,6 +2,9 @@
 
 ### Features
 
+* **display:** bounded adaptive viewport dimensions according to party arrangement.
+* **display:** prevented excessive dungeon rendering on large displays and at reduced browser zoom levels.
+* **display:** restored bounded viewport dimensions when focusing on a single adventurer.
 * **display:** added adaptive viewport sizing based on available browser dimensions.
 * **display:** landscape desktop displays now allocate approximately one-quarter of the viewport to dungeon rendering.
 * **display:** narrow and portrait displays now provide a full-width dungeon viewport.
