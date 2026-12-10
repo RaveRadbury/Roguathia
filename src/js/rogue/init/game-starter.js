@@ -18,6 +18,7 @@ export default () => {
   }
 
   game.attachDisplay(gameArea);
+  game.switchScreen(LoadScreen);
 
   game.defer(() => {
     game.setup();
