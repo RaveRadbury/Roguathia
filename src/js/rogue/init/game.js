@@ -172,6 +172,14 @@ export default class Game {
     GameState.livingPlayers = GameState.players.length;
     GameState.playerTurnsTaken = 0;
 
+    _.each(GameState.players, player => {
+      MessageQueue.archive({
+        type: MessageTypes.META,
+        message: `${player.name}, a ${player.getAlign()} ${player.gender} ${player.race} ${player.profession}, enters the dungeon.`,
+        entity: player
+      });
+    });
+
     this.engine.start();
     GameState.emit('start');
     

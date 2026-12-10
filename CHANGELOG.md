@@ -47,7 +47,6 @@
 * **game:** reduced persistent rendering overhead and resource retention during extended unattended gameplay.
 
 
->>>>>>> 5e8c9cf0f9edf54f42ccd70b773da637e6b43fc2
 <a name="0.3.11"></a>
 ## 0.3.11 (2026-12-09)
 
