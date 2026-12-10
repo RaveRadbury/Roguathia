@@ -13,6 +13,7 @@ import Player from '../definitions/player';
 import * as Victories from '../constants/victories';
 
 import Log from '../lib/logger';
+import MessageQueue, { MessageTypes } from '../display/message-handler';
 
 let sharedDisplay = null;
 
@@ -69,6 +70,16 @@ export default class Game {
   }
   
   gameOver() {
+    MessageQueue.archive({
+      message: 'Game over! Everyone died.',
+      type: MessageTypes.META
+    });
+
+    MessageQueue.archive({
+      message: `You earned ${GameState.spEarned} SP and ${GameState.kpEarned} KP.`,
+      type: MessageTypes.META
+    });
+
     GameState.emit('gameend.gameover');
     this.switchScreen(DeadScreen);
   }
@@ -80,9 +91,20 @@ export default class Game {
   }
 
   win() {
+    MessageQueue.archive({
+      message: 'You win!',
+      type: MessageTypes.META
+    });
+
+    MessageQueue.archive({
+      message: `You earned ${GameState.spEarned} SP, ${GameState.kpEarned} KP, and ${GameState.vpEarned} VP.`,
+      type: MessageTypes.META
+    });
+
     GameState.emit('gameend.victory');
     this.switchScreen(WinScreen);
   }
+
   
   safeSwitchScreen(me, newScreen) {
     if(this.currentScreen !== me) return;

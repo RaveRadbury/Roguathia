@@ -2,23 +2,25 @@ script(type="text/ng-template", id="log-tab")
   uib-tabset(justified="true")
     uib-tab(heading="Game Log")
       .row
-        .col-md-3
-          input(type="checkbox", ng-model="filters.Combat")
-          span &nbsp;Combat
-        .col-md-3
-          input(type="checkbox", ng-model="filters.Dungeon")
-          span &nbsp;Dungeon
-        .col-md-3
-          input(type="checkbox", ng-model="filters.Item")
-          span &nbsp;Item
-        .col-md-3
-          input(type="checkbox", ng-model="filters.Meta")
-          span &nbsp;Meta
+        .col-xs-3(ng-repeat="category in logCategories")
+          input(type="checkbox", ng-model="filters[category]", ng-change="refreshLog()")
+          span &nbsp;{{category}}
 
-      .msg-container(fill-height, offset="80", scroll-bottom="log")
+      .row
+        .col-xs-12
+          button.btn.btn-link(ng-click="olderLogs()", ng-disabled="logLoading || log.length < 100") Older
+          button.btn.btn-link(ng-click="latestLogs()", ng-disabled="logLoading") Latest
+          span(ng-if="historicalPage") Viewing history
+          span(ng-if="logLoading") Loading...
+
+      .msg(ng-if="logError")
+        .string {{logError}}
+
+      .msg-container(fill-height, offset="125", scroll-bottom="log")
         .msg(ng-if="log.length === 0")
-          .string No Log Messages
-        .msg(ng-repeat="msg in log", ng-if="filters[msg.type]")
+          .string No matching log messages
+
+        .msg(ng-repeat="msg in log track by msg.id")
           .timestamp Turn {{::msg.turn}}
           .string {{::msg.message}}
 
@@ -26,6 +28,7 @@ script(type="text/ng-template", id="log-tab")
       .msg-container(fill-height, offset="80")
         .msg(ng-if="deathLog.length === 0")
           .string No Recent Deaths
+
         .msg.death-entry(ng-repeat="player in deathLog")
           .deathstamp
             div.text-center {{player.deathTime | date:'shortDate'}}

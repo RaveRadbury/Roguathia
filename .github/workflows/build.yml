@@ -37,6 +37,25 @@ jobs:
           ./node_modules/.bin/ng-annotate -a -o dist/js/main.min.js /tmp/roguathia.js
           test -s dist/js/main.min.js
 
+      - name: Compile HTML
+        run: |
+          node -e '
+            const fs = require("fs");
+            const jade = require("jade");
+            const base = "src/jade/";
+            const files = ["index.jade"].concat(
+              fs.readdirSync(base + "templates")
+                .filter(name => name.endsWith(".jade"))
+                .sort()
+                .map(name => "templates/" + name)
+            );
+            const source = files.map(file =>
+              fs.readFileSync(base + file, "utf8")
+            ).join("\n");
+            fs.writeFileSync("dist/index.html", jade.render(source));
+          '
+          test -s dist/index.html
+
       - name: Generate version metadata
         run: |
           node -e '
@@ -60,6 +79,7 @@ jobs:
         run: |
           cp dist/js/main.min.js site/js/main.min.js
           cp dist/version.json site/version.json
+          cp dist/index.html site/index.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

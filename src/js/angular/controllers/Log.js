@@ -1,58 +1,113 @@
-
-import Log from '../../rogue/lib/logger';
-
 import module from '../module';
 import GameState from '../../rogue/init/gamestate';
+import LogStore from '../../rogue/lib/log-store';
 
-import { MessageTypes } from '../../rogue/display/message-handler';
+module.controller('Log', ($scope, $localStorage, $interval) => {
+  const categories = [
+    'Combat',
+    'Dungeon',
+    'Item',
+    'Character',
+    'Meta',
+    'System',
+    'Error'
+  ];
 
-module.controller('Log', ($scope, $localStorage) => {
-
-  $localStorage.filters = $localStorage.filters || {
-    Meta: true,
-    Item: true,
-    Combat: true,
-    Dungeon: true
-  };
-
+  $localStorage.filters = $localStorage.filters || {};
   $localStorage.deathLog = $localStorage.deathLog || [];
 
+  categories.forEach(category => {
+    if(typeof $localStorage.filters[category] !== 'boolean') {
+      $localStorage.filters[category] =
+        category !== 'System' && category !== 'Error';
+    }
+  });
+
+  $scope.logCategories = categories;
   $scope.filters = $localStorage.filters;
   $scope.deathLog = $localStorage.deathLog;
 
   $scope.log = [];
+  $scope.logError = null;
+  $scope.historicalPage = false;
+  $scope.logLoading = false;
 
-  const addMessage = (msgObj) => {
-    if(!msgObj.type) {
-      Log('GameLog', `Message "${msgObj.message}" has no type`);
+  const PAGE_SIZE = 100;
+
+  let beforeId = null;
+  let lastRevision = -1;
+  let lastGeneration = -1;
+  let lastFilter = '';
+  let destroyed = false;
+
+  const refresh = (force = false) => {
+    if(destroyed || $scope.logLoading) return;
+
+    const state = LogStore.status();
+
+    const enabled = categories.filter(category =>
+      $scope.filters[category]
+    );
+
+    const filterKey = enabled.join('|');
+
+    if(state.generation !== lastGeneration ||
+       filterKey !== lastFilter) {
+      beforeId = null;
+      $scope.historicalPage = false;
     }
 
-    $scope.log.push(msgObj);
-
-    if($scope.log.length > 100) {
-      $scope.log.shift();
+    if(!force &&
+       state.generation === lastGeneration &&
+       filterKey === lastFilter &&
+       (state.revision === lastRevision || beforeId !== null)) {
+      return;
     }
+
+    $scope.logLoading = true;
+
+    LogStore.recent(enabled, PAGE_SIZE, beforeId)
+      .then(messages => {
+        if(destroyed) return;
+
+        $scope.$evalAsync(() => {
+          $scope.log = messages;
+          $scope.logLoading = false;
+          $scope.logError = null;
+
+          lastRevision = state.revision;
+          lastGeneration = state.generation;
+          lastFilter = filterKey;
+        });
+      }, error => {
+        if(destroyed) return;
+
+        $scope.$evalAsync(() => {
+          $scope.logLoading = false;
+          $scope.logError = String(error);
+        });
+      });
   };
 
-  const addMetaMessage = (msg) => {
-    addMessage({ message: msg, type: MessageTypes.META, turn: $scope.log[$scope.log.length-1].turn+1 });
+  $scope.refreshLog = () => refresh(true);
+
+  $scope.olderLogs = () => {
+    if(!$scope.log.length || $scope.logLoading) return;
+
+    beforeId = $scope.log[0].id;
+    $scope.historicalPage = true;
+
+    refresh(true);
   };
 
-  GameState.on('gameend.victory', () => {
-    addMetaMessage('You win!');
-    addMetaMessage(`You earned ${GameState.spEarned} SP, ${GameState.kpEarned} KP, and ${GameState.vpEarned} VP.`);
-  });
+  $scope.latestLogs = () => {
+    beforeId = null;
+    $scope.historicalPage = false;
 
-  GameState.on('gameend.gameover', () => {
-    addMetaMessage('Game over! Everyone died.');
-    addMetaMessage(`You earned ${GameState.spEarned} SP and ${GameState.kpEarned} KP.`);
-  });
+    refresh(true);
+  };
 
-  GameState.on('log', (logObj) => {
-    addMessage(logObj);
-  });
-
-  GameState.on('die', player => {
+  const recordDeath = player => {
     $scope.deathLog.unshift({
       name: player.name,
       level: player.level,
@@ -69,5 +124,17 @@ module.controller('Log', ($scope, $localStorage) => {
     if($scope.deathLog.length > 25) {
       $scope.deathLog.pop();
     }
+  };
+
+  GameState.on('die', recordDeath);
+
+  const updateTimer = $interval(() => refresh(), 1000);
+
+  $scope.$on('$destroy', () => {
+    destroyed = true;
+    $interval.cancel(updateTimer);
+    GameState.removeListener('die', recordDeath);
   });
+
+  refresh(true);
 });

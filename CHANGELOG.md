@@ -1,3 +1,33 @@
+## Unreleased
+
+### Features
+
+* **logging:** added persistent IndexedDB-backed storage for gameplay messages and developer diagnostics.
+* **logging:** adventure histories now survive successive runs and browser refreshes.
+* **logging:** assigned unique identifiers to individual adventures.
+* **logging:** recorded gameplay messages before applying spectator visibility filtering.
+* **logging:** captured uncaught runtime exceptions and unhandled promise rejections.
+* **logging:** added chronological log browsing with category filtering and historical pagination.
+* **logging:** exposed the previously unavailable Character message category.
+* **logging:** added System and Error message categories.
+* **options:** added Download Logs for complete JSON Lines exports.
+* **options:** added Clear Logs with explicit confirmation.
+* **options:** added stored, pending and failed message counters.
+
+### Performance
+
+* **logging:** separated historical message storage from AngularJS rendering.
+* **logging:** batched asynchronous database writes.
+* **logging:** limited rendered history without imposing an event retention limit.
+* **logging:** applied category filtering before retrieving the display page.
+* **ui:** added explicit cleanup for log controller subscriptions and refresh intervals.
+
+### Development
+
+* **build:** restored HTML compilation from Jade source templates in GitHub Actions.
+* **build:** deployed newly compiled HTML alongside the JavaScript bundle.
+
+
 <a name="0.3.12"></a>
 ## 0.3.12 (2026-12-09)
 
@@ -17,6 +47,7 @@
 * **game:** reduced persistent rendering overhead and resource retention during extended unattended gameplay.
 
 
+>>>>>>> 5e8c9cf0f9edf54f42ccd70b773da637e6b43fc2
 <a name="0.3.11"></a>
 ## 0.3.11 (2026-12-09)
 
