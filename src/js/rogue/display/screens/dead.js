@@ -1,52 +1,163 @@
-
 import _ from 'lodash';
 import { Screen } from '../screen';
 import { SingleVanquishedScreen, SplitVanquishedScreen } from './vanquished';
 import GameState from '../../init/gamestate';
 import ChangeTitle from '../../lib/page-title';
+import Settings from '../../constants/settings';
+import { getPanes, drawDividers, drawLine } from '../layout';
+import { getIdentityParts, drawParts, fitFields } from '../hud';
+
+function tombText(text, width) {
+  text = String(text || '');
+  if(text.length <= width) return _.padEnd(text, width, ' ');
+  if(width <= 1) return text.substring(0, width);
+  return _.padEnd(text.substring(0, width - 1) + '…', width, ' ');
+}
 
 export default class DeadScreen extends Screen {
   static enter() {
     GameState.game.engine.lock();
-    this.changeScreenWithDelay({ single: SingleVanquishedScreen, multi: SplitVanquishedScreen }, 5000);
+    this.changeScreenWithDelay({
+      single: SingleVanquishedScreen,
+      multi: SplitVanquishedScreen
+    }, 5000);
   }
-  static render(display) {
+
+  static drawTombstone(display, player, pane) {
     const TOMBSTONE_WIDTH = 26;
-    const goodbyes = ['Goodbye', 'Sayonara', 'Ciao', 'Adios', 'Toodles', 'Ta ta', 'Farewell', 'Bye-bye', 'Bye', 'So long', 'RIP'];
+    const innerWidth = TOMBSTONE_WIDTH;
+    const boxWidth = innerWidth + 2;
 
-    const latestDeath = this.getMainPlayer();
-    const score = latestDeath.getScore();
-    const floor = GameState.currentFloor + 1;
-    const paddedName = this.padText(latestDeath.name, TOMBSTONE_WIDTH);
-    const paddedScore = this.padText(`Score: ${score}`, TOMBSTONE_WIDTH);
-    const paddedKiller = this.padText(latestDeath.killerName, TOMBSTONE_WIDTH);
+    const name = tombText(player.name, innerWidth);
+    const score = tombText(`Score: ${player.getScore()}`, innerWidth);
+    const killer = tombText(player.killerName || 'Unknown', innerWidth);
 
-    const goodbye = _.sample(goodbyes);
-    const mapName = GameState.world.tiles[GameState.currentFloor].mapName;
-    let i = 3;
+    const mapName = GameState.world.tiles[player.z].mapName;
+    const floor = player.z + 1;
 
-    this.drawCenterText(display, i++,                `------------------`);
-    this.drawCenterText(display, i++,               '/                  \\');
-    this.drawCenterText(display, i++,              '/        REST        \\');
-    this.drawCenterText(display, i++,             '/          IN          \\');
-    this.drawCenterText(display, i++,            '/         POINTS         \\');
-    this.drawCenterText(display, i++,           '/                          \\');
-    this.drawCenterText(display, i++,           `|${paddedName}|`);
-    this.drawCenterText(display, i++,           `|${paddedScore}|`);
-    this.drawCenterText(display, i++,           `|                          |`);
-    this.drawCenterText(display, i++,           `|         slain by         |`);
-    this.drawCenterText(display, i++,           `|${paddedKiller}|`);
-    this.drawCenterText(display, i++,           `|                          |`);
-    this.drawCenterText(display, i++,      `&  * |      *                   $     *`);
-    this.drawCenterText(display, i++,   `__\\\\)/_]_|____\\\\(\\\\_____//\\/_______\\{/____|____`);
+    const tombstone = [
+      `--------------------------`,
+      `/                          \\`,
+      `/        REST IN           \\`,
+      `/         POINTS           \\`,
+      `/                          \\`,
+      `|${name}|`,
+      `|${score}|`,
+      `|                          |`,
+      `|         slain by         |`,
+      `|${killer}|`,
+      `|                          |`,
+      `&  * |      *                   $`,
+      `__\\\\)/_]_|____\\\\(\\\\_____//\\\\/___`
+    ];
 
-    i++;
+    const startX = pane.x + Math.max(0, Math.floor((pane.width - boxWidth) / 2));
+    const startY = pane.y + 1;
 
-    this.drawLeftText(display, i++,     `${goodbye}, ${latestDeath.name} the ${latestDeath.getAlign()} ${latestDeath.gender} ${latestDeath.race} ${latestDeath.profession}...`);
-    this.drawLeftText(display, i++,     `You were level ${latestDeath.level} after earning ${latestDeath.totalXpEarned} experience.`);
-    this.drawLeftText(display, i++,     `You died in ${mapName} on dungeon level ${floor}.`);
-    this.drawLeftText(display, i++,     `You scored ${score} points and ${latestDeath.gold} gold over ${latestDeath.currentTurn} steps.`);
-    this.drawLeftText(display, i++,     `You earned ${GameState.spEarned} SP and ${GameState.kpEarned} KP.`);
+    for(let i = 0; i < tombstone.length; i++) {
+      drawLine(display, startX, startY + i, tombstone[i], pane.width);
+    }
+
+    const infoY = startY + tombstone.length + 1;
+
+    drawParts(
+      display,
+      pane.x,
+      infoY,
+      getIdentityParts(player, pane.width),
+      pane.width
+    );
+
+    drawLine(
+      display,
+      pane.x,
+      infoY + 1,
+      fitFields(pane.width, [
+        `HP:0/${player.hp.max}`,
+        `MP:${player.mp.cur}/${player.mp.max}`,
+        `Lv.${player.level}`,
+        `XP:${player.xp.cur}/${player.xp.max}`,
+        `F:${floor}`,
+        `T:${player.currentTurn}`
+      ]),
+      pane.width
+    );
+
+    drawLine(
+      display,
+      pane.x,
+      infoY + 2,
+      fitFields(pane.width, [
+        `(${mapName})`,
+        `$:${player.gold}`,
+        `SP:${GameState.spEarned}`,
+        `KP:${GameState.kpEarned}`
+      ]),
+      pane.width
+    );
+  }
+
+  static drawSingle(display, player) {
+    const pane = {
+      x: 0,
+      y: 0,
+      width: Settings.screen.width,
+      height: Settings.screen.height
+    };
+
+    this.drawTombstone(display, player, pane);
+
+    const mapName = GameState.world.tiles[player.z].mapName;
+    const floor = player.z + 1;
+    let y = 18;
+
+    drawLine(
+      display,
+      0,
+      y++,
+      `${player.name} died in ${mapName} on dungeon level ${floor}.`,
+      Settings.screen.width
+    );
+
+    drawLine(
+      display,
+      0,
+      y++,
+      `You scored ${player.getScore()} points and ${player.gold} gold over ${player.currentTurn} steps.`,
+      Settings.screen.width
+    );
+
+    drawLine(
+      display,
+      0,
+      y++,
+      `You earned ${GameState.spEarned} SP and ${GameState.kpEarned} KP.`,
+      Settings.screen.width
+    );
+  }
+
+  static drawSplit(display) {
+    const geometry = getPanes(
+      Settings.screen.width,
+      Settings.screen.height,
+      GameState.players.length
+    );
+
+    _.each(GameState.players, (player, i) => {
+      this.drawTombstone(display, player, geometry.panes[i]);
+    });
+
+    drawDividers(display, geometry);
+  }
+
+  static render(display) {
+    display.clear();
+
+    if(GameState.players.length <= 1) {
+      this.drawSingle(display, GameState.players[0]);
+    } else {
+      this.drawSplit(display);
+    }
 
     ChangeTitle('Dead');
   }

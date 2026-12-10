@@ -7,7 +7,7 @@ import GameState from '../../init/gamestate';
 import Settings from '../../constants/settings';
 import ChangeTitle from '../../lib/page-title';
 import { getPanes, drawDividers, drawLine } from '../layout';
-import { formatIdentity, fitFields } from '../hud';
+import { getIdentityParts, drawParts, fitFields } from '../hud';
 
 export class GameScreen extends Screen {
 
@@ -232,7 +232,13 @@ export class SingleGameScreen extends GameScreen {
     for(let y = 0; y < 3; y++) {
       const messageObj = GameState.messages[y];
       if(!messageObj || messageObj.turn < player.currentTurn - 4) continue;
-      drawLine(display, 0, y, messageObj.message, Settings.screen.width);
+      drawParts(
+        display,
+        0,
+        Settings.screen.height - 3,
+        getIdentityParts(player, Settings.screen.width, true),
+        Settings.screen.width
+      );
     }
 
     MessageQueue.viewAllMessages();
@@ -242,7 +248,7 @@ export class SingleGameScreen extends GameScreen {
 
     const width = Settings.screen.width;
 
-    const tag = formatIdentity(player, width, true);
+    const tagParts = getIdentityParts(player, width, true);
 
     const stats = fitFields(width, [
       `STR:${player.getStr()}`,
@@ -272,7 +278,7 @@ export class SingleGameScreen extends GameScreen {
       }
     }
 
-    drawLine(display, 0, Settings.screen.height - 3, tag, Settings.screen.width);
+    drawParts(display, 0, Settings.screen.height - 3, tagParts, Settings.screen.width);
     drawLine(display, 0, Settings.screen.height - 2, stats, Settings.screen.width);
     drawLine(display, 0, Settings.screen.height - 1, miscInfo, Settings.screen.width);
 
@@ -339,7 +345,7 @@ export class SplitGameScreen extends GameScreen {
     const bottom = y + height - 1;
 
 
-    const topString = formatIdentity(player, width);
+    const topParts = getIdentityParts(player, width);
 
     const bottomString = fitFields(width, [
       `HP:${player.hp.cur}/${player.hp.max}`,
@@ -352,7 +358,7 @@ export class SplitGameScreen extends GameScreen {
 
 
     drawLine(
-      display, x, bottom - 1, topString, width
+      display, x, bottom - 1, topParts, width
     );
 
     drawLine(

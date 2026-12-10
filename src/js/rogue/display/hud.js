@@ -1,13 +1,23 @@
-
 const genderSymbols = {
   Male: '♂',
   Female: '♀'
+};
+
+const genderColors = {
+  Male: '#66ccff',
+  Female: '#ff88cc'
 };
 
 const alignmentSymbols = {
   Good: '☀',
   Neutral: '☯',
   Evil: '☾'
+};
+
+const alignmentColors = {
+  Good: '#ffd700',
+  Neutral: '#dddddd',
+  Evil: '#bb88ff'
 };
 
 const raceCodes = {
@@ -61,67 +71,120 @@ function shorten(text, width) {
   return text.substring(0, width - 1) + '…';
 }
 
-export function formatIdentity(player, width, showTitle = false) {
+function flattenParts(parts) {
+  return parts.map(part => part.text).join('');
+}
+
+function makeSymbolParts(player) {
+  const gender = player.gender;
+  const alignment = player.getAlign();
+
+  return [
+    {
+      text: genderSymbols[gender] || '?',
+      fg: genderColors[gender] || '#ffffff'
+    },
+    {
+      text: ' ',
+      fg: null
+    },
+    {
+      text: alignmentSymbols[alignment] || '?',
+      fg: alignmentColors[alignment] || '#ffffff'
+    }
+  ];
+}
+
+function buildIdentityCandidates(player, showTitle = false) {
   const name = player.name;
   const gender = player.gender;
   const alignment = player.getAlign();
   const race = player.race;
   const profession = player.profession;
 
-  const genderSymbol = genderSymbols[gender] || '?';
-  const alignSymbol = alignmentSymbols[alignment] || '?';
-
-  const symbols = `${genderSymbol}${alignSymbol}`;
-
   const raceCode = getCode(raceCodes, race);
   const professionCode = getCode(professionCodes, profession);
-
-  const codes = `${raceCode}${professionCode}`;
-
-  const full = `${name} ${genderSymbol} ${gender} ${alignSymbol} ${alignment} ${race} ${profession}`;
 
   const title = showTitle && player.professionInst
     ? player.professionInst.title
     : null;
 
+  const symbolParts = makeSymbolParts(player);
+
   const candidates = [];
 
   if(title && title !== profession) {
-    candidates.push(`${full} (${title})`);
+    candidates.push([
+      { text: `${name} `, fg: null },
+      ...symbolParts,
+      { text: ` ${gender} ${alignment} ${race} ${profession} (${title})`, fg: null }
+    ]);
   }
 
   candidates.push(
-    full,
-    `${name} ${symbols} ${race} ${profession}`,
-    `${name} ${symbols} ${raceCode}${profession}`,
-    `${name} ${symbols} ${race}${professionCode}`,
-    `${name} ${symbols} ${codes}`
+    [
+      { text: `${name} `, fg: null },
+      ...symbolParts,
+      { text: ` ${gender} ${alignment} ${race} ${profession}`, fg: null }
+    ],
+    [
+      { text: `${name} `, fg: null },
+      ...symbolParts,
+      { text: ` ${race} ${profession}`, fg: null }
+    ],
+    [
+      { text: `${name} `, fg: null },
+      ...symbolParts,
+      { text: ` ${raceCode}${professionCode}`, fg: null }
+    ],
+    [
+      { text: `${name} `, fg: null },
+      ...symbolParts
+    ],
+    [
+      { text: name, fg: null }
+    ]
   );
 
+  return candidates;
+}
+
+export function getIdentityParts(player, width, showTitle = false) {
+  if(width <= 0) return [];
+
+  const candidates = buildIdentityCandidates(player, showTitle);
+
   const fitting = candidates.find(
-    candidate => candidate.length <= width
+    candidate => flattenParts(candidate).length <= width
   );
 
   if(fitting) return fitting;
 
-  // Reserve room for compact identity metadata.
-  // Only shorten the name when compression has
-  // exhausted the other representations.
-  const suffix = ` ${symbols} ${codes}`;
-  const nameWidth = width - suffix.length;
+  // At this point even the plain name does not fit.
+  // Preserve the name rather than forcing metadata.
+  return [{ text: shorten(player.name, width), fg: null }];
+}
 
-  if(nameWidth >= 5) {
-    return shorten(name, nameWidth) + suffix;
+export function formatIdentity(player, width, showTitle = false) {
+  return flattenParts(getIdentityParts(player, width, showTitle));
+}
+
+export function drawParts(display, x, y, parts, width) {
+  if(width <= 0) return;
+
+  let cursor = x;
+  let remaining = width;
+
+  for(let i = 0; i < parts.length && remaining > 0; i++) {
+    const part = parts[i];
+    const text = String(part.text || '');
+
+    for(let j = 0; j < text.length && remaining > 0; j++) {
+      display.draw(cursor, y, text[j], part.fg || undefined);
+      cursor++;
+      remaining--;
+    }
   }
-
-  // Extremely narrow viewports.
-  const symbolSuffix = ` ${symbols}`;
-
-  if(name.length + symbolSuffix.length <= width) {
-    return name + symbolSuffix;
-  }
-
-  return shorten(name, width);
 }
 
 export function fitFields(width, fields) {
@@ -131,7 +194,6 @@ export function fitFields(width, fields) {
 
   for(let i = 0; i < fields.length; i++) {
     const field = fields[i];
-
     if(!field) continue;
 
     const candidate = result
@@ -141,8 +203,6 @@ export function fitFields(width, fields) {
     if(candidate.length <= width) {
       result = candidate;
     } else if(i === 0) {
-      // Preserve as much of the highest-priority
-      // field as possible in extreme conditions.
       return shorten(field, width);
     }
   }

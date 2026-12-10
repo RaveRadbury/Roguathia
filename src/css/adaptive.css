@@ -23,38 +23,25 @@ body {
 }
 
 .upgrade-list {
-  max-height: calc(50vh - 64px);
+  max-height: max(3em, calc(50vh - 64px));
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #7777aa transparent;
 }
 
-@media (max-width: 991px), (orientation: portrait) {
-  .adaptive-column {
-    float: none;
-    width: 100%;
-  }
+.upgrade-list::-webkit-scrollbar {
+  width: 6px;
+}
 
-  .upgrade-list {
-    height: auto;
-    max-height: none;
-    overflow: visible;
-    margin-bottom: 10px;
-  }
+.upgrade-list::-webkit-scrollbar-track {
+  background: transparent;
+}
 
-  .player-block,
-  .inventory-block {
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-  }
+.upgrade-list::-webkit-scrollbar-thumb {
+  background: #7777aa;
+}
 
-  [fill-height] {
-    height: auto !important;
-    overflow: visible;
-  }
-
-  .btn-link {
-    padding-top: 5px;
-    padding-bottom: 5px;
-  }
+.upgrade-list::-webkit-scrollbar-button {
+  display: none;
 }
