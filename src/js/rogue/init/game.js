@@ -103,7 +103,10 @@ export default class Game {
     const maxWidth = columns * maxPaneWidth + columns - 1;
     const maxHeight = rows * maxPaneHeight + rows - 1;
 
-    const minimumRows = maxHeight;
+    const minimumRows = Math.min(
+      maxHeight,
+      Math.max(24, rows * 8 + rows - 1)
+    );
 
     this.displayArea.style.minHeight =
       `${Math.ceil(minimumRows * glyphHeight)}px`;
