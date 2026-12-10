@@ -11,7 +11,7 @@ function tombText(text, width) {
   text = String(text || '');
 
   if(width <= 0) return '';
-  if(text.length <= width) return _.padRight(text, width, ' ');
+  if(text.length <= width) return _.pad(text, width, ' ');
   if(width === 1) return text[0];
 
   return text.substring(0, width - 1) + '…';
@@ -39,33 +39,41 @@ export default class DeadScreen extends Screen {
     const floor = player.z + 1;
 
     const tombstone = [
-      `--------------------------`,
-      `/                          \\`,
-      `/        REST IN           \\`,
-      `/         POINTS           \\`,
-      `/                          \\`,
+      '------------------',
+      '/                  \\',
+      '/        REST        \\',
+      '/          IN          \\',
+      '/         POINTS         \\',
+      '/                          \\',
       `|${name}|`,
       `|${score}|`,
-      `|                          |`,
-      `|         slain by         |`,
+      '|                          |',
+      '|         slain by         |',
       `|${killer}|`,
-      `|                          |`,
-      `&  * |      *                   $`,
-      `__\\\\)/_]_|____\\\\(\\\\_____//\\\\/___`
+      '|                          |',
+      '&  * |      *                   $     *',
+      '__\\\\)/_]_|____\\\\(\\\\_____//\\/_______\\{/____|____'
     ];
 
-    const startX = pane.x + Math.max(0, Math.floor((pane.width - boxWidth) / 2));
-    const startY = pane.y + 1;
+const startY = pane.y + 1;
 
-    for(let i = 0; i < tombstone.length; i++) {
-      drawLine(
-        display,
-        startX,
-        startY + i,
-        tombstone[i],
-        pane.x + pane.width - startX
-      );
-    }
+for(let i = 0; i < tombstone.length; i++) {
+  if(startY + i >= pane.y + pane.height) break;
+
+  const line = tombstone[i];
+  const offset = Math.floor(pane.width / 2) -
+    Math.floor(line.length / 2);
+
+  const x = Math.max(0, offset);
+
+  drawLine(
+    display,
+    pane.x + x,
+    startY + i,
+    line.substring(Math.max(0, -offset)),
+    pane.width - x
+  );
+}
 
     const infoY = startY + tombstone.length + 1;
 
