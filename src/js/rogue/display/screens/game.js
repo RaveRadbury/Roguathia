@@ -232,13 +232,7 @@ export class SingleGameScreen extends GameScreen {
     for(let y = 0; y < 3; y++) {
       const messageObj = GameState.messages[y];
       if(!messageObj || messageObj.turn < player.currentTurn - 4) continue;
-      drawParts(
-        display,
-        0,
-        Settings.screen.height - 3,
-        getIdentityParts(player, Settings.screen.width, true),
-        Settings.screen.width
-      );
+      drawLine(display, 0, y, messageObj.message, Settings.screen.width);
     }
 
     MessageQueue.viewAllMessages();
@@ -357,7 +351,7 @@ export class SplitGameScreen extends GameScreen {
     ]);
 
 
-    drawLine(
+    drawParts(
       display, x, bottom - 1, topParts, width
     );
 

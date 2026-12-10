@@ -45,3 +45,34 @@ body {
 .upgrade-list::-webkit-scrollbar-button {
   display: none;
 }
+
+@media (max-width: 991px), (orientation: portrait) {
+  .adaptive-column {
+    float: none;
+    width: 100%;
+  }
+
+  .upgrade-list {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    margin-bottom: 10px;
+  }
+
+  .player-block,
+  .inventory-block {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  [fill-height] {
+    height: auto !important;
+    overflow: visible;
+  }
+
+  .btn-link {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}

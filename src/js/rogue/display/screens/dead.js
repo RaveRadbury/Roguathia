@@ -9,9 +9,12 @@ import { getIdentityParts, drawParts, fitFields } from '../hud';
 
 function tombText(text, width) {
   text = String(text || '');
-  if(text.length <= width) return _.padEnd(text, width, ' ');
-  if(width <= 1) return text.substring(0, width);
-  return _.padEnd(text.substring(0, width - 1) + '…', width, ' ');
+
+  if(width <= 0) return '';
+  if(text.length <= width) return _.padRight(text, width, ' ');
+  if(width === 1) return text[0];
+
+  return text.substring(0, width - 1) + '…';
 }
 
 export default class DeadScreen extends Screen {
@@ -55,7 +58,13 @@ export default class DeadScreen extends Screen {
     const startY = pane.y + 1;
 
     for(let i = 0; i < tombstone.length; i++) {
-      drawLine(display, startX, startY + i, tombstone[i], pane.width);
+      drawLine(
+        display,
+        startX,
+        startY + i,
+        tombstone[i],
+        pane.x + pane.width - startX
+      );
     }
 
     const infoY = startY + tombstone.length + 1;
