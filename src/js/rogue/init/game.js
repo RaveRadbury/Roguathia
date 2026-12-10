@@ -96,17 +96,14 @@ export default class Game {
 
     // Bound each adventurer's viewport according
     // to the selected party arrangement.
-    const maxPaneWidth = columns === 1 ? 80 : 40;
-    const maxPaneHeight = rows === 1 ? 24 : 12;
+    const maxPaneWidth = 80;
+    const maxPaneHeight = 24;
 
     // Include the separator cells between panes.
     const maxWidth = columns * maxPaneWidth + columns - 1;
     const maxHeight = rows * maxPaneHeight + rows - 1;
 
-    const minimumRows = Math.min(
-      maxHeight,
-      Math.max(24, rows * 8 + rows - 1)
-    );
+    const minimumRows = maxHeight;
 
     this.displayArea.style.minHeight =
       `${Math.ceil(minimumRows * glyphHeight)}px`;
