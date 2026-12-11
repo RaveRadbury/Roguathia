@@ -778,8 +778,36 @@ export default class Character extends Entity {
     return _.compact([_.sample(inventoryAttacks)]);
   }
 
+  canSenseAlly(entity) {
+    if(!entity ||
+       entity === this ||
+       entity.z !== this.z ||
+       entity.hp.atMin() ||
+       !_.contains(GameState.players, this) ||
+       !_.contains(GameState.players, entity)) {
+      return false;
+    }
+
+    const range = this.getTraitValue('Telepathy');
+
+    return range > 0 &&
+      this.distBetween(entity) <= range;
+  }
+
+  getTelepathicAllies() {
+    if(this.getTraitValue('Telepathy') <= 0) {
+      return [];
+    }
+
+    return GameState.players.filter(hero =>
+      this.canSenseAlly(hero)
+    );
+  }
+
   canSee(entity) {
-    return this.getTraitValue('SeeInvisible') >= entity.getTraitValue('Invisible');
+    return this.getTraitValue('SeeInvisible') >=
+      entity.getTraitValue('Invisible') ||
+      this.canSenseAlly(entity);
   }
 
   canAttack(entity) {

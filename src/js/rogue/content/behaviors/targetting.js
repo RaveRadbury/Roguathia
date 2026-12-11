@@ -266,9 +266,26 @@ function findLeader(me, sight = me.getSight()) {
     }
   );
 
-  if(!candidates.length) return null;
+  // Preserve ordinary charisma-based leadership
+  // while a suitable leader remains in sight.
+  if(candidates.length) {
+    return {
+      hero: _.max(candidates, hero => hero.getCha()),
+      visible: true
+    };
+  }
 
-  return _.max(candidates, hero => hero.getCha());
+  // Telepathy provides a nonvisual fallback.
+  const sensed = me.getTelepathicAllies().filter(hero =>
+    hero.getCha() > charisma
+  );
+
+  if(!sensed.length) return null;
+
+  return {
+    hero: _.min(sensed, hero => me.distBetween(hero)),
+    visible: false
+  };
 }
 
 function leaderDistance(me, leader) {
@@ -294,21 +311,30 @@ class KeepsUpWithLeaderBehavior extends Behavior {
     if(isRetreating(me)) return true;
 
     const sight = me.getSight();
-    const leader = findLeader(me, sight);
+    const contact = findLeader(me, sight);
 
-    if(!leader) return true;
+    if(!contact) return true;
 
+    const leader = contact.hero;
     const distance = leaderDistance(me, leader);
     const threshold = Math.max(2, sight - 1);
 
-    if(distance < threshold) return true;
+    // Losing physical sight makes following urgent,
+    // even when telepathic contact remains intact.
+    if(contact.visible && distance < threshold) {
+      return true;
+    }
 
     if(!approachLeader(me, leader)) return true;
 
     telemetry(me, 'urgent-follow', {
       leaderId: leader.__id,
       leaderName: leader.name,
+      tracking: contact.visible
+        ? 'line-of-sight'
+        : 'telepathy',
       sight,
+      telepathy: me.getTraitValue('Telepathy'),
       threshold,
       previousDistance: distance,
       distance: leaderDistance(me, leader)
@@ -327,14 +353,16 @@ class FollowsLeaderBehavior extends Behavior {
   }
 
   act(me) {
-    const leader = findLeader(me);
+    const contact = findLeader(me);
 
-    if(!leader) {
+    if(!contact) {
       me.stepRandomly();
       return false;
     }
 
-    if(leaderDistance(me, leader) > 1) {
+    const leader = contact.hero;
+
+    if(!contact.visible || leaderDistance(me, leader) > 1) {
       approachLeader(me, leader);
     }
 

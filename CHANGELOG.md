@@ -23,6 +23,8 @@
 * **ai:** avoid entering potentially lethal blast zones or displacing allies into them.
 * **ai:** consider allied casualties and possible chain reactions before delivering lethal attacks to explosive creatures.
 * **ai:** followers prioritize catching up when their leader approaches the boundary of their vision.
+* **ai:** telepathy grants awareness of nearby party members through walls and invisibility without bypassing physical line-of-sight requirements.
+* **ai:** followers use telepathic contact to pursue eligible leaders after losing visual contact.
 
 ### Gameplay
 
