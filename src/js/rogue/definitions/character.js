@@ -23,6 +23,11 @@ import { SkilledAttack } from '../definitions/attack';
 import Settings from '../constants/settings';
 import Names from '../content/flavor/names';
 
+import {
+  heroSnapshot,
+  isHero
+} from '../lib/hero-telemetry';
+
 const defaultBehaviors = [Behaviors.RegeneratesHp(), Behaviors.RegeneratesMp()];
 
 export default class Character extends Entity {
@@ -554,14 +559,26 @@ export default class Character extends Entity {
     this.__killerId = killer.__id;
     this.killerName = killer.name;
 
+    if(isHero(this)) {
+      heroSnapshot(this, 'hero-death', {
+        killerId: killer.__id,
+        killerName: killer.name,
+        killerLevel: killer.level
+      });
+    }
+
     this.doBehavior('die');
 
-    MessageQueue.add({ message: `${this.name} was killed by ${killer.name}!`, type: MessageTypes.COMBAT });
+    MessageQueue.add({
+      entity: this,
+      message: `${this.name} was killed by ${killer.name}!`,
+      type: MessageTypes.COMBAT
+    });
 
     if(killer !== this && killer.kill) {
       killer.kill(this);
     }
-    
+
     this.removeSelf();
     return true;
   }
@@ -591,7 +608,11 @@ export default class Character extends Entity {
   }
 
   kill(dead) {
-    this.gainXp(dead.killXp);
+    this.gainXp(dead.killXp, 'combat', {
+      victimId: dead.__id,
+      victimName: dead.name,
+      victimLevel: dead.level
+    });
     this.doBehavior('kill');
   }
 
@@ -823,7 +844,11 @@ export default class Character extends Entity {
     this.mp.toMax();
 
     this.flushTraits();
-    MessageQueue.add({ message: `${this.name} has reached experience level ${this.level}!`, type: MessageTypes.CHARACTER });
+    MessageQueue.add({
+      entity: this,
+      message: `${this.name} has reached experience level ${this.level}!`,
+      type: MessageTypes.CHARACTER
+    });
   }
 
   levelupStatBoost() {

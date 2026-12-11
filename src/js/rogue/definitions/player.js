@@ -11,6 +11,13 @@ import { Entities as Glyphs } from '../constants/glyphs';
 import Log from '../lib/logger';
 import { rememberVisible } from '../lib/hero-ai';
 
+import {
+  telemetry,
+  accumulate,
+  heroStats,
+  conductReport
+} from '../lib/hero-telemetry';
+
 export default class Player extends Character {
   
   constructor(x, y, z, opts = {}) {
@@ -57,9 +64,55 @@ export default class Player extends Character {
     return this.getStat('spawnSteps');
   }
   
-  gainXp(xp) {
+  gainXp(xp, source = 'other', details = {}) {
+    if(this.hp.atMin()) return;
+
+    const previousLevel = this.level;
+    const previousXp = this.xp.cur;
+    const requiredXp = this.xp.max;
+
     super.gainXp(xp);
+
     this.totalXpEarned += xp;
+
+    accumulate(this, `${source}Xp`, xp);
+
+    telemetry(this, 'experience-gain', {
+      source,
+      details,
+      amount: xp,
+      applied: Math.min(xp, requiredXp - previousXp),
+      previousLevel,
+      level: this.level,
+      previousXp,
+      requiredXp,
+      remainingXp: this.xp.cur
+    });
+  }
+
+  levelup() {
+    const before = heroStats(this);
+
+    super.levelup();
+
+    const after = heroStats(this);
+
+    accumulate(
+      this, 'levelupHp',
+      after.hp.cur - before.hp.cur
+    );
+
+    accumulate(
+      this, 'levelupMp',
+      after.mp.cur - before.mp.cur
+    );
+
+    telemetry(this, 'level-up', {
+      before,
+      after,
+      hpRestored: after.hp.cur - before.hp.cur,
+      mpRestored: after.mp.cur - before.mp.cur
+    });
   }
   
   kill(dead) {
@@ -144,7 +197,11 @@ export default class Player extends Character {
   }
   
   die(killer) {
-    if(!super.die(killer)) return false;
+    telemetry(this, 'hero-death-report', {
+      conquest: Object.assign({}, this.conquest),
+      conducts: conductReport(this),
+      lifetimeTotals: Object.assign({}, this._telemetry)
+    });
 
     GameState.emit('redraw');
     GameState.emit('die', this);

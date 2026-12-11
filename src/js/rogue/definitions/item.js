@@ -8,10 +8,17 @@ import GameState from '../init/gamestate';
 import Abstract from './abstract';
 import Log from '../lib/logger';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
+
 import {
   getIndexedAmmo,
   invalidateIndexedItem
 } from '../lib/inventory-index';
+
+import {
+  telemetry,
+  accumulate,
+  isHero
+} from '../lib/hero-telemetry';
 
 export class Item extends Abstract {
 
@@ -133,20 +140,62 @@ export class Item extends Abstract {
       if(!visible || !owner.canSee(recipient)) return 0;
     }
 
+    const mpBefore = owner.mp.cur;
+
     if(this.manaCost) owner.mp.sub(this.manaCost);
 
     let restored = 0;
 
     if(this.healRoll) {
       const before = recipient.hp.cur;
+      const rolled = extra.healVal != null
+        ? extra.healVal
+        : Roll(this.healRoll);
 
-      recipient.heal(
-        extra.healVal != null
-          ? extra.healVal
-          : Roll(this.healRoll)
-      );
+      recipient.heal(rolled);
 
       restored = recipient.hp.cur - before;
+
+      const self = recipient === owner;
+      const source = this.manaCost ? 'spell' : 'item';
+
+      accumulate(owner,
+        self ? 'selfHealingHp' : 'alliedHealingHp',
+        restored
+      );
+
+      accumulate(owner,
+        this.manaCost ? 'spellHealingHp' : 'itemHealingHp',
+        restored
+      );
+
+      accumulate(recipient, 'receivedHealingHp', restored);
+
+      accumulate(
+        owner, 'overhealingHp',
+        Math.max(0, rolled - restored)
+      );
+
+      if(isHero(owner) || isHero(recipient)) {
+        telemetry(owner, 'healing', {
+          healerId: owner.__id,
+          healerLevel: owner.level,
+          recipientId: recipient.__id,
+          recipientName: recipient.name,
+          recipientLevel: recipient.level,
+          source,
+          item: this.name,
+          itemType: this.getType(),
+          self,
+          rolled,
+          restored,
+          overhealing: Math.max(0, rolled - restored),
+          hpBefore: before,
+          hpAfter: recipient.hp.cur,
+          maxHp: recipient.hp.max,
+          manaSpent: mpBefore - owner.mp.cur
+        });
+      }
     }
 
     if(this.charges != null) {
@@ -177,7 +226,8 @@ export class Item extends Abstract {
         owner,
         target,
         attackNum + i,
-        Roll(this.range.damageBoost) + this.enchantment
+        Roll(this.range.damageBoost) + this.enchantment,
+        this
       );
       fired = true;
     }

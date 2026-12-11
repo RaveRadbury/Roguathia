@@ -16,6 +16,11 @@ import Log from '../lib/logger';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
 import { getGrid } from '../display/layout';
 
+import {
+  telemetry,
+  heroSnapshot
+} from '../lib/hero-telemetry';
+
 let sharedDisplay = null;
 
 export default class Game {
@@ -278,6 +283,12 @@ export default class Game {
       type: MessageTypes.META
     });
 
+    _.each(GameState.players, player => {
+      if(!player.hp.atMin()) {
+        heroSnapshot(player, 'hero-victory');
+      }
+    });
+    
     MessageQueue.archive({
       message: `You earned ${GameState.spEarned} SP, ${GameState.kpEarned} KP, and ${GameState.vpEarned} VP.`,
       type: MessageTypes.META
@@ -339,6 +350,17 @@ export default class Game {
       Log('Game', 'A second game started somehow.');
     }
 
+    telemetry(null, 'adventure-start', {
+      upgrades: GameState.upgrades,
+      extra: GameState.extra,
+      templates: GameState.templates,
+      world: {
+        width: GameState.world.width,
+        height: GameState.world.height,
+        depth: GameState.world.depth
+      }
+    });
+
     const spawnedPlayers = Math.min(4, Math.max(1, GameState.extra.players));
 
     for(let i = 0; i < spawnedPlayers; i++) {
@@ -361,6 +383,8 @@ export default class Game {
         message: `${player.name}, a ${player.getAlign()} ${player.gender} ${player.race} ${player.profession}, enters the dungeon.`,
         entity: player
       });
+
+      heroSnapshot(player, 'hero-start');
     });
 
     this.engine.start();

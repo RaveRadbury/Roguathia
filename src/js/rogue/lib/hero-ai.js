@@ -12,6 +12,7 @@ import MessageQueue, {
 
 import { getInventoryIndex } from './inventory-index';
 import { createCombatEstimator } from './combat-math';
+import { describeItem } from './hero-telemetry';
 
 const states = new WeakMap();
 
@@ -510,11 +511,13 @@ export function maintainHeroEquipment(me) {
   state.gearTarget = target;
 
   if(changed) {
-    const describe = item => ({
-      name: item.name,
-      score: scores.get(item) || null,
-      cursed: item.isCursed()
-    });
+    const describe = item => Object.assign(
+      describeItem(item),
+      {
+        score: scores.get(item) || null,
+        cursed: item.isCursed()
+      }
+    );
 
     decision(me, 'equipment-selection', {
       mode,
@@ -702,7 +705,7 @@ export function heroAttack(me) {
             launcher.enchantment
           : 0;
 
-        attack.use(me, target, attackNum++, boost);
+        attack.use(me, target, attackNum++, boost, launcher);
       }
     }
   });

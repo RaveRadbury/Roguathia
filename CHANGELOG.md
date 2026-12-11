@@ -58,6 +58,10 @@
 * **options:** added Download Logs for complete JSON Lines exports.
 * **options:** added Clear Logs with explicit confirmation.
 * **options:** added stored, pending and failed message counters.
+* **logging:** record hero starting and ending statistics, configurations, inventories, equipment, proficiencies, conquest and conducts.
+* **logging:** attribute experience gains to their sources and record level-up resource restoration.
+* **logging:** record actual healing, overhealing, allied healing and lifetime regeneration totals.
+* **logging:** record combat outcomes with attacker, target, weapon and launcher identities.
 
 ### Bug Fixes
 

@@ -11,6 +11,7 @@ import Log from '../lib/logger';
 import { WeightedExtension } from '../lib/rot-extensions';
 import MonsterSpawner from '../worldgen/monster-spawner';
 import { rollUnderHit } from '../lib/combat-math';
+import { recordAttack } from '../lib/hero-telemetry';
 
 import Settings from '../constants/settings';
 
@@ -132,13 +133,16 @@ export class Attack extends Abstract {
     });
   }
   
-  use(owner, target, attackNum, launcherBoost = 0) {
+  use(owner, target, attackNum, launcherBoost = 0, launcher = null) {
     target._attackedBy = owner;
-    this.tryHit(owner, target, attackNum, launcherBoost);
+
+    this.tryHit(
+      owner, target, attackNum, launcherBoost, launcher
+    );
   }
 
   
-  tryHit(owner, target, attackNum, launcherBoost = 0) {
+  tryHit(owner, target, attackNum, launcherBoost = 0, launcher = null) {
     if(!target || target.hp.atMin() || owner.hp.atMin()) return;
 
     const item = this._itemRef;
@@ -220,9 +224,15 @@ export class Attack extends Abstract {
         const extra = this.missCallback(owner, target);
 
         MessageQueue.add({
-          message: this.missString(owner, target, extra),
+          message: this.missString(owner, target, extra) +
+            this.weaponDescription(launcher),
           type: MessageTypes.COMBAT
         });
+
+        recordAttack(
+          owner, target, this, launcher, 'miss',
+          0, target.hp.cur, target.hp.cur
+        );
 
         recover(landing);
       };
@@ -238,7 +248,7 @@ export class Attack extends Abstract {
 
     this.animate(owner, target, landing => {
       recover(landing);
-      this.hit(owner, target, launcherBoost);
+      this.hit(owner, target, launcherBoost, launcher);
     });
   }
 
@@ -286,17 +296,64 @@ export class Attack extends Abstract {
     return val;
   }
   
-  hit(owner, target, launcherBoost = 0) {
+  weaponDescription(launcher) {
+    const item = this._itemRef;
+
+    if(launcher && item) {
+      return ` [${item.name} fired from ${launcher.name}]`;
+    }
+
+    if(item && this.getType() === 'shot') {
+      return ` [thrown ${item.name}]`;
+    }
+
+    if(item) return ` [${item.name}]`;
+
+    if(this.getType() === 'unarmed') return ' [unarmed]';
+
+    return ` [${this.getType()}]`;
+  }
+
+  hit(owner, target, launcherBoost = 0, launcher = null) {
     if(owner.hp.atMin() || target.hp.atMin()) return;
+
     const damage = this.calcDamage(owner, target, launcherBoost);
+    const before = target.hp.cur;
+    const description = this.weaponDescription(launcher);
+
     if(damage <= 0) {
       const extraBlockData = this.blockCallback(owner, target);
-      MessageQueue.add({ message: this.blockString(owner, target, extraBlockData), type: MessageTypes.COMBAT });
+
+      MessageQueue.add({
+        message:
+          this.blockString(owner, target, extraBlockData) +
+          description,
+        type: MessageTypes.COMBAT
+      });
+
+      recordAttack(
+        owner, target, this, launcher, 'blocked',
+        damage, before, target.hp.cur
+      );
+
       return false;
     }
+
     const extra = this.hitCallback(owner, target, damage);
-    MessageQueue.add({ message: this.hitString(owner, target, damage, extra), type: MessageTypes.COMBAT });
+
+    MessageQueue.add({
+      message: this.hitString(owner, target, damage, extra) +
+        description,
+      type: MessageTypes.COMBAT
+    });
+
     target.takeDamage(damage, owner);
+
+    recordAttack(
+      owner, target, this, launcher, 'hit',
+      damage, before, target.hp.cur
+    );
+
     this.afterHitCallback(owner, target);
   }
   

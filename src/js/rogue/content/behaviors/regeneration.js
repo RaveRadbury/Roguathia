@@ -5,6 +5,7 @@ import dice from 'dice.js';
 import GameState from '../../init/gamestate';
 import MessageQueue, { MessageTypes } from '../../display/message-handler';
 import { getInventoryIndex } from '../../lib/inventory-index';
+import { accumulate } from '../../lib/hero-telemetry';
 
 class RegeneratesHpBehavior extends Behavior {
   constructor(amount = 1) {
@@ -13,7 +14,13 @@ class RegeneratesHpBehavior extends Behavior {
   }
 
   act(me) {
-    if(me.currentTurn % me.getRegenHp() === 0) me.hp.add(this.amount);
+    if(me.currentTurn % me.getRegenHp() === 0) {
+      const before = me.hp.cur;
+
+      me.hp.add(this.amount);
+
+      accumulate(me, 'regeneratedHp', me.hp.cur - before);
+    }
   }
 }
 
@@ -26,7 +33,13 @@ class RegeneratesMpBehavior extends Behavior {
   }
 
   act(me) {
-    if(me.currentTurn % me.getRegenMp() === 0) me.mp.add(this.amount);
+    if(me.currentTurn % me.getRegenMp() === 0) {
+      const before = me.mp.cur;
+
+      me.mp.add(this.amount);
+
+      accumulate(me, 'regeneratedMp', me.mp.cur - before);
+    }
   }
 }
 
@@ -100,7 +113,11 @@ class HealsBelowPercentBehavior extends Behavior {
 
       if(selected.manaCost) {
         if(restored > 0 && target !== me) {
-          me.gainXp(restored);
+          me.gainXp(restored, 'healing', {
+            recipientId: target.__id,
+            recipientName: target.name,
+            spell: selected.name
+          });
         }
 
         MessageQueue.add({
