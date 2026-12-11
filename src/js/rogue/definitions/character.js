@@ -80,6 +80,11 @@ export default class Character extends Entity {
     this.loadStartingTraits(opts.template);
     this.loadStartingSkills();
 
+    this.mp.max = Math.max(
+      0,
+      this.mp.max + this.calcStatBonus('wis')
+    );
+
     // calculate levelup bonuses
     for(let i=1; i<this.level; i++) {
       this.levelupStatBoost();
@@ -197,12 +202,32 @@ export default class Character extends Entity {
   }
 
   handleStartingBuff(buff) {
+    const possessions = _.uniq(
+      this.inventory.concat(
+        _.flatten(_.values(this.equipment))
+      )
+    );
+
     const acts = {
-      'Charged Gear': () => _.each(this.inventory, item => item.charges ? item.charges += 3 : null),
-      'Enchanted Gear': () => _.each(_.flatten(_.values(this.equipment)), item => item.enchantment ? item.enchantment += 1 : item.enchantment = 1),
+      'Charged Gear': () => _.each(possessions, item => {
+        if(item.charges != null) {
+          item.charges += 3;
+        }
+      }),
+
+      'Enchanted Gear': () => _.each(
+        _.uniq(this.inventory.concat(_.flatten(_.values(this.equipment)))),
+        item => {
+          item.enchantment = (item.enchantment || 0) + 1;
+        }
+      ),
+
       'Higher Level': () => this.level += 2
     };
+
     if(acts[buff]) acts[buff]();
+
+    this.flushTraits();
   }
 
   loadStartingSkills() {
@@ -356,6 +381,12 @@ export default class Character extends Entity {
 
   getEquipmentReplacements(item) {
     if(!this.raceInst.canEquipType(item)) return null;
+
+    if(this.profession !== 'Monster' &&
+      item.range &&
+      !item.hasValidAmmo(this)) {
+      return null;
+    }
 
     const slot = item.getParentType();
     const totalSlots = this.raceInst.slots[slot] || 0;
@@ -675,7 +706,10 @@ export default class Character extends Entity {
   }
 
   calcLevelMpBonus() {
-    return this.rollOrAdd((this.professionInst.config.levelUp || {}).mp) + this.calcStatBonus('int');
+    return Math.max(0,
+      this.rollOrAdd((this.professionInst.config.levelUp || {}).mp)
+      + this.calcStatBonus('wis')
+    );
   }
 
   gainXp(number) {

@@ -57,19 +57,28 @@ export class Attack extends Abstract {
     return this.possibleTargets(owner).length > 0; 
   }
   
-  canHit(owner, target, attackNum) {
+  canHit(owner, target, attackNum = 0) {
     if(owner.hp.atMin()) return false;
-    const hitRoll = Roll(`1d${20 + attackNum}`); // subsequent attacks are less likely to hit
-    const targetAC = target.getAC();
-    const myToHitBonus = (-Roll(this.toHit) - owner.getToHit(target) - owner.getSkillLevelValue(this.getType()) - (this._itemRef ? this._itemRef.buc-1 : 0)); // cursed: -2, uncursed: 0, blessed: +1
-    let targetACRoll = 0;
 
-    if(targetAC >= 0) {
-      targetACRoll = targetAC + owner.level - myToHitBonus;
-    } else {
-      targetACRoll = ROT.RNG.getUniformInt(targetAC, -1) + owner.level - myToHitBonus;
-    }
-    return hitRoll < targetACRoll;
+    const hitRoll = Roll('1d20');
+
+    if(hitRoll === 1) return true;
+    if(hitRoll === 20) return false;
+
+    const targetAC = target.getAC();
+
+    const accuracy =
+      Roll(this.toHit)
+      + owner.getToHit(target)
+      + owner.getSkillLevelValue(this.getType())
+      + (this._itemRef ? this._itemRef.buc - 1 : 0);
+
+    const defense = targetAC >= 0
+      ? targetAC
+      : ROT.RNG.getUniformInt(targetAC, -1);
+
+    return hitRoll <
+      defense + owner.level + accuracy - attackNum;
   }
   
   animate(owner, target, callback) {
@@ -118,7 +127,11 @@ export class Attack extends Abstract {
         );
 
         game.refresh();
-        callback();
+        callback({
+          x: projectile.x,
+          y: projectile.y,
+          z: projectile.z
+        });
       } finally {
         engine.unlock();
       }
@@ -142,21 +155,109 @@ export class Attack extends Abstract {
     this.tryHit(owner, target, attackNum, launcherBoost);
   }
 
+  
   tryHit(owner, target, attackNum, launcherBoost = 0) {
     if(!target || target.hp.atMin() || owner.hp.atMin()) return;
 
-    if(this._itemRef) {
-      if(!this._itemRef.canUse(owner)) return;
-      this._itemRef.use(owner);
+    const item = this._itemRef;
+
+    const isProjectile = item &&
+      this.getType() === 'shot' &&
+      item.charges != null;
+
+    let recovered = null;
+
+    const destination = {
+      x: target.x,
+      y: target.y,
+      z: target.z
+    };
+
+    if(item) {
+      if(!item.canUse(owner)) return;
+
+      if(isProjectile &&
+        ROT.RNG.getPercentage() >
+          Settings.game.projectileDestroyChance) {
+
+        recovered = _.assign(
+          Object.create(Object.getPrototypeOf(item)),
+          item
+        );
+
+        recovered.charges = 1;
+        recovered.canStack = true;
+
+        recovered.x = undefined;
+        recovered.y = undefined;
+        recovered.z = undefined;
+
+        recovered._droppedBy = null;
+        recovered._canPickUpTurn = null;
+
+        recovered.attacks = _.map(item.attacks, attack => {
+          const copy = _.assign(
+            Object.create(Object.getPrototypeOf(attack)),
+            attack
+          );
+
+          copy._itemRef = recovered;
+
+          return copy;
+        });
+      }
+
+      item.use(owner, {
+        silentDepletion: isProjectile
+      });
     }
 
+    const recover = (landing = destination) => {
+      if(!isProjectile) return;
+
+      if(recovered) {
+        GameState.world.moveItem(
+          recovered,
+          landing.x,
+          landing.y,
+          landing.z
+        );
+      }
+
+      MessageQueue.add({
+        entity: owner,
+        type: MessageTypes.ITEM,
+        message: recovered
+          ? `${item.name} landed intact.`
+          : `${item.name} was destroyed.`
+      });
+    };
+
     if(!this.canHit(owner, target, attackNum)) {
-      const extra = this.missCallback(owner, target);
-      MessageQueue.add({ message: this.missString(owner, target, extra), type: MessageTypes.COMBAT });
+      const miss = landing => {
+        const extra = this.missCallback(owner, target);
+
+        MessageQueue.add({
+          message: this.missString(owner, target, extra),
+          type: MessageTypes.COMBAT
+        });
+
+        recover(landing);
+      };
+
+      if(isProjectile) {
+        this.animate(owner, target, miss);
+      } else {
+        miss();
+      }
+
       return false;
     }
 
-    this.animate(owner, target, () => this.hit(owner, target, launcherBoost));
+    this.animate(owner, target, landing => {
+      recover(landing);
+      this.hit(owner, target, launcherBoost);
+    });
   }
 
 
@@ -171,12 +272,20 @@ export class Attack extends Abstract {
     if(this._itemRef) {
       damageBoost += this._itemRef.enchantment;
     }
-    const val = Roll(this.roll) + owner.calcStatBonus('str') + damageBoost + owner.getBonusDamage(target);
+    const damageStat = this instanceof Magic &&
+      (!this._itemRef || this._itemRef.manaCost)
+      ? 'int'
+      : 'str';
+
+    const val = Roll(this.roll)
+      + owner.calcStatBonus(damageStat)
+      + damageBoost
+      + owner.getBonusDamage(target);
 
     if(!_.isNumber(val)) {
       Log('Attack', `Invalid attack roll
       Roll: ${this.roll}
-      STR: ${owner.calcStatBonus('str')}
+      Stat: ${damageStat} (${owner.calcStatBonus(damageStat)})
       Boost: ${damageBoost}
       Ref: ${JSON.stringify(this._itemRef)}
       Bonus: ${owner.getBonusDamage(target)}

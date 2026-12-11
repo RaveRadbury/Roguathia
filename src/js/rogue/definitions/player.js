@@ -14,7 +14,7 @@ export default class Player extends Character {
   
   constructor(x, y, z, opts = {}) {
     opts.stats = { behaviors: [
-      Behaviors.Attacks(), Behaviors.Interacts(), Behaviors.PickUpItems(),
+      Behaviors.MaintainsRangedWeapons(), Behaviors.Attacks(), Behaviors.Interacts(), Behaviors.PickUpItems(),
       Behaviors.DropsGold('0d0'), Behaviors.HealsBelowPercent(50),
       Behaviors.AlertsOnStep(), Behaviors.DropsItems()
     ] };
@@ -30,12 +30,17 @@ export default class Player extends Character {
     this.getDefaultExploreBehavior(opts.template);
   }
 
-  getDefaultExploreBehavior(template) {
+  getDefaultExploreBehavior(template = {}) {
     const behaviors = {
       Wander: Behaviors.Wanders,
-      Explore: Behaviors.ExploresDungeon
+      Explore: Behaviors.ExploresDungeon,
+      Follow: Behaviors.FollowsLeader
     };
-    this.behaviors.push(behaviors[template.ai || 'Explore']());
+
+    const selected =
+      behaviors[template.ai] || Behaviors.ExploresDungeon;
+
+    this.addBehavior(selected());
   }
   
   getSpawnSteps() {

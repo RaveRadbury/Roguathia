@@ -101,15 +101,60 @@ export class Item extends Abstract {
   }
 
   use(owner, extra = {}) {
-    if(this.charges != null && this.charges <= 0) return;
-    if(this.manaCost && !owner.mp.gte(this.manaCost)) return;
+    if(this.charges != null && this.charges <= 0) return 0;
+    if(this.manaCost && !owner.mp.gte(this.manaCost)) return 0;
+
+    const recipient = this.healAllies && extra.healTarget
+      ? extra.healTarget
+      : owner;
+
+    if(this.healRoll && recipient !== owner) {
+      if(recipient.hp.atMin() ||
+        recipient.z !== owner.z ||
+        !_.contains(GameState.players, owner) ||
+        !_.contains(GameState.players, recipient)) {
+        return 0;
+      }
+
+      let visible = false;
+
+      GameState.world.fov[owner.z].compute(
+        owner.x, owner.y, owner.getSight(),
+        (x, y) => {
+          if(x === recipient.x && y === recipient.y) {
+            visible = true;
+          }
+        }
+      );
+
+      if(!visible || !owner.canSee(recipient)) return 0;
+    }
 
     if(this.manaCost) owner.mp.sub(this.manaCost);
-    if(this.healRoll) owner.heal(extra.healVal != null ? extra.healVal : Roll(this.healRoll));
+
+    let restored = 0;
+
+    if(this.healRoll) {
+      const before = recipient.hp.cur;
+
+      recipient.heal(
+        extra.healVal != null
+          ? extra.healVal
+          : Roll(this.healRoll)
+      );
+
+      restored = recipient.hp.cur - before;
+    }
+
     if(this.charges != null) {
       this.charges--;
-      if(this.charges <= 0 && this.autoRemove) this.disintegrate(owner);
+
+      if(this.charges <= 0 && this.autoRemove) {
+        this.disintegrate(owner, extra.silentDepletion);
+      }
     }
+
+    return restored;
   }
 
   pewpew(owner, target, attackNum) {
@@ -130,13 +175,19 @@ export class Item extends Abstract {
   }
 
 
-  disintegrate(owner) {
+  disintegrate(owner, silent = false) {
     if(owner.isEquipped(this)) {
       owner.unequip(this, true);
     }
 
     owner.removeFromInventory(this);
-    MessageQueue.add({ message: `${this.name} crumbled to dust.`, type: MessageTypes.ITEM });
+
+    if(!silent) {
+      MessageQueue.add({
+        message: `${this.name} crumbled to dust.`,
+        type: MessageTypes.ITEM
+      });
+    }
   }
 
   isCursed() { return this.bucName === 'cursed'; }

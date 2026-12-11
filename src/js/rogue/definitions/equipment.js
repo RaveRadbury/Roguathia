@@ -21,7 +21,11 @@ export class Comestible extends Item {
   }
 }
 
-export class Armor extends Equipment {}
+export class Armor extends Equipment {
+  ac() {
+    return -(this.enchantment || 0);
+  }
+}
 
 export class Weapon extends Equipment {
   constructor(opts) {

@@ -84,6 +84,7 @@ module.controller('PartyMemberEdit', ($scope, $uibModalInstance, TemplateDataMan
 
   $scope.ais = [
     { key: 'Explore Dungeon', val: undefined },
-    { key: 'Wander', val: 'Wander' }
+    { key: 'Wander', val: 'Wander' },
+    { key: 'Follow Leader', val: 'Follow' }
   ];
 });

@@ -10,6 +10,7 @@ export default {
     minStatValue: 3,
     alignThreshold: 100,
     baseAC: 10,
+    projectileDestroyChance: 5,
     spawnSteps: 20,
     nameLength: 12,
 

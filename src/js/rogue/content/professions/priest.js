@@ -6,6 +6,7 @@ import * as Weapons from '../items/_weapons';
 import * as Bodys from '../items/bodys';
 import * as Thresholds from '../../constants/skill-thresholds';
 import * as Traits from '../traits/_all';
+import * as Spellbooks from '../items/spellbooks';
 
 const priestConfig = {
   hp  : '1d5',
@@ -35,6 +36,7 @@ const priestConfig = {
     { init: () => new Weapons.Mace({ bucName: 'uncursed', enchantment: 1 }) },
     { init: () => new Bodys.Robe({ bucName: 'uncursed', enchantment: 1 }) },
     { init: () => new Potions.Healing({ charges: '1d1', bucName: 'uncursed', startIdentified: true }) }
+    { init: () => new Spellbooks.CureSelf({ bucName: 'uncursed', startIdentified: true }) },
   ]
 };
 

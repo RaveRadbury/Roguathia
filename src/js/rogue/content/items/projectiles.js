@@ -11,6 +11,7 @@ export class Dart extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d3', toHit: '0d0', range: 3 })]
@@ -25,6 +26,7 @@ export class Rock extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d3', toHit: '0d0', range: 9 })]
@@ -39,6 +41,7 @@ export class FlintStone extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d6', toHit: '0d0', range: 4 })]
@@ -53,6 +56,7 @@ export class Javelin extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d6', range: 9 })]
@@ -67,6 +71,7 @@ export class Shuriken extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '5d4',
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d8', range: 15 })]
@@ -81,6 +86,7 @@ export class Stiletto extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '4d4',
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d4', toHit: '0d0', range: 4 })]
@@ -95,6 +101,7 @@ export class OrcishArrow extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d5', toHit: '0d0', range: 5 })]
@@ -109,6 +116,7 @@ export class Arrow extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d6', toHit: '0d0', range: 6 })]
@@ -123,6 +131,7 @@ export class ElvenArrow extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d8', toHit: '1d1', range: 7 })]
@@ -137,6 +146,7 @@ export class Bolt extends Weapon {
   constructor(opts = {}) {
     _.defaults(opts, {
       autoRemove: true,
+      canStack: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d8', toHit: '0d0', range: 4 })]

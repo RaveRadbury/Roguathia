@@ -1,5 +1,21 @@
 ## Unreleased
 
+### Gameplay
+* Wisdom now determines mana bonuses.
+* Intelligence now determines mana-powered spell damage.
+* All armor benefits from enchantment.
+* Ordinary attack rolls have a 5% minimum and 95% maximum success chance.
+* Enchanted Gear and Charged Gear affect eligible possessions.
+* Added Small Cure and Big Cure with allied healing.
+* Priests now start with Small Cure.
+* Healing AI evaluates missing HP when selecting spells.
+* Healing allies awards experience based on HP restored.
+* Physical projectiles have a 95% chance to survive.
+* Surviving projectiles can be recovered and stacked.
+* Missed projectiles are animated.
+* Heroes unequip ranged weapons without ammunition.
+* Added charisma-based Follow Leader movement strategy.
+
 ### Features
 
 * **display:** added Unicode gender and alignment symbols to adventurer HUDs.

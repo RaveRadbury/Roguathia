@@ -20,9 +20,13 @@ export class CureSelf extends Spellbook {
   constructor(opts = {}) {
     _.extend(opts, {
       manaCost: 10,
-      healRoll: '3d6'
+      healRoll: '3d6',
+      healAllies: true
     });
+
     super(opts);
+
+    this.realName = this.fakeName = 'Cure';
   }
 }
 
@@ -31,8 +35,12 @@ export class ExtraCureSelf extends Spellbook {
   constructor(opts = {}) {
     _.extend(opts, {
       manaCost: 25,
-      healRoll: '6d6'
+      healRoll: '6d6',
+      healAllies: true
     });
+
     super(opts);
+
+    this.realName = this.fakeName = 'Extra Cure';
   }
 }

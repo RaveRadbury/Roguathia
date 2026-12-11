@@ -238,3 +238,59 @@ class AlertsOnStepBehavior extends Behavior {
 }
 
 export const AlertsOnStep = () => new AlertsOnStepBehavior();
+
+class FollowsLeaderBehavior extends Behavior {
+  constructor() {
+    super(Priority.MOVE);
+  }
+
+  act(me) {
+    const candidates = [];
+    const charisma = me.getCha();
+
+    GameState.world.fov[me.z].compute(
+      me.x, me.y, me.getSight(),
+      (x, y) => {
+        const hero = GameState.world.getEntity(x, y, me.z);
+
+        if(!hero ||
+           hero === me ||
+           !_.contains(GameState.players, hero) ||
+           hero.hp.atMin() ||
+           !me.canSee(hero) ||
+           hero.getCha() <= charisma) {
+          return;
+        }
+
+        candidates.push(hero);
+      }
+    );
+
+    if(!candidates.length) {
+      me.stepRandomly();
+      return false;
+    }
+
+    const leader = _.max(
+      candidates,
+      hero => hero.getCha()
+    );
+
+    const distance = Math.max(
+      Math.abs(me.x - leader.x),
+      Math.abs(me.y - leader.y)
+    );
+
+    if(distance > 1) {
+      const path = leader._path ||
+        me.simplePathingMap(leader.x, leader.y);
+
+      me.stepTowards(leader, path);
+    }
+
+    return false;
+  }
+}
+
+export const FollowsLeader = () =>
+  new FollowsLeaderBehavior();
