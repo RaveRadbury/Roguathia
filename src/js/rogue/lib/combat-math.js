@@ -1,6 +1,7 @@
 import dice from 'dice.js';
 import ROT from 'rot-js';
 import Settings from '../constants/settings';
+import { attackRoll } from './projectile-rules';
 
 const diceCache = new Map();
 
@@ -322,11 +323,13 @@ export function createCombatEstimator() {
 
     const damageStat = attack.getDamageStat();
 
+    const roll = attackRoll(attack, launcher);
+
     const damageDice = launcher
       ? diceProfile(
-          `${attack.roll}+${launcher.range.damageBoost}`
+          `${roll}+${launcher.range.damageBoost}`
         )
-      : diceProfile(attack.roll);
+      : diceProfile(roll);
 
     const enchantment =
       (item ? item.enchantment || 0 : 0) +

@@ -12,8 +12,8 @@ import { WeightedExtension } from '../lib/rot-extensions';
 import MonsterSpawner from '../worldgen/monster-spawner';
 import { rollUnderHit } from '../lib/combat-math';
 import { recordAttack } from '../lib/hero-telemetry';
-
 import Settings from '../constants/settings';
+import { canFireProjectile, attackRange, attackRoll } from '../lib/projectile-rules';
 
 export class Projectile {
   constructor(glyph) {
@@ -33,14 +33,20 @@ export class Attack extends Abstract {
     return dice.statistics(this.roll).mean + dice.statistics(this.toHit).mean + this.range * 3;
   }
   
-  inRange(owner, target) { 
-    return owner.distBetween(target) <= this.range;
+  inRange(owner, target, launcher = null) {
+    return owner.distBetween(target) <=
+      attackRange(this, launcher);
   }
   
-  possibleTargets(owner) {
+  possibleTargets(owner, launcher = null) {
+    if(!canFireProjectile(owner, this, launcher)) {
+      return [];
+    }
+
     const possibleTargets = [];
+
     GameState.world.fov[owner.z].compute(
-      owner.x, owner.y, this.range, 
+      owner.x, owner.y, attackRange(this, launcher),
       (x, y) => {
         const entity = GameState.world.getEntity(x, y, owner.z);
         if(!entity) return;
@@ -134,6 +140,7 @@ export class Attack extends Abstract {
   }
   
   use(owner, target, attackNum, launcherBoost = 0, launcher = null) {
+    if(!canFireProjectile(owner, this, launcher)) return;    
     target._attackedBy = owner;
 
     this.tryHit(
@@ -259,7 +266,7 @@ export class Attack extends Abstract {
       : 'str';
   }
   
-  calcDamage(owner, target, launcherBoost = 0) {
+  calcDamage(owner, target, launcherBoost = 0, launcher = null) {
 
     // you can resist some elemental damage!
     if(this.element && target.hasTrait(`${this.element}Resistance`)) {
@@ -272,7 +279,7 @@ export class Attack extends Abstract {
     }
     const damageStat = this.getDamageStat();
 
-    const val = Roll(this.roll)
+    const val = Roll(attackRoll(this, launcher))
       + owner.calcStatBonus(damageStat)
       + damageBoost
       + owner.getBonusDamage(target);
@@ -317,7 +324,9 @@ export class Attack extends Abstract {
   hit(owner, target, launcherBoost = 0, launcher = null) {
     if(owner.hp.atMin() || target.hp.atMin()) return;
 
-    const damage = this.calcDamage(owner, target, launcherBoost);
+    const damage = this.calcDamage(
+      owner, target, launcherBoost, launcher
+    );
     const before = target.hp.cur;
     const description = this.weaponDescription(launcher);
 
@@ -405,7 +414,7 @@ export class Reagent extends SkilledAttack {
   possibleTargets(owner) {
     if(this._itemRef && this._itemRef.canUse(owner)) {
       const targets = _(this._itemRef.getRangedAttacks(owner))
-        .map(atk => atk.possibleTargets(owner))
+        .map(atk => atk.possibleTargets(owner, this._itemRef))
         .flatten()
         .uniq()
         .value();

@@ -1,4 +1,3 @@
-
 import _ from 'lodash';
 import { Weapon } from '../../definitions/equipment';
 import Attacks from '../attacks/_all';
@@ -28,6 +27,8 @@ export class Rock extends Weapon {
       autoRemove: true,
       canStack: true,
       charges: '2d4',
+      handRoll: '1d2',
+      handRange: 3,
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d3', toHit: '0d0', range: 9 })]
     });
@@ -43,6 +44,8 @@ export class FlintStone extends Weapon {
       autoRemove: true,
       canStack: true,
       charges: '2d4',
+      handRoll: '1d3',
+      handRange: 3,
       glyph: { key: ')', fg: '#00f' },
       attacks: [Attacks.Shot({ roll: '1d6', toHit: '0d0', range: 4 })]
     });
@@ -102,6 +105,7 @@ export class OrcishArrow extends Weapon {
     _.defaults(opts, {
       autoRemove: true,
       canStack: true,
+      requiresLauncher: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d5', toHit: '0d0', range: 5 })]
@@ -117,6 +121,7 @@ export class Arrow extends Weapon {
     _.defaults(opts, {
       autoRemove: true,
       canStack: true,
+      requiresLauncher: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d6', toHit: '0d0', range: 6 })]
@@ -132,6 +137,7 @@ export class ElvenArrow extends Weapon {
     _.defaults(opts, {
       autoRemove: true,
       canStack: true,
+      requiresLauncher: true,
       charges: '2d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d8', toHit: '1d1', range: 7 })]
@@ -147,6 +153,7 @@ export class Bolt extends Weapon {
     _.defaults(opts, {
       autoRemove: true,
       canStack: true,
+      requiresLauncher: true,
       charges: '1d4',
       glyph: { key: ')', fg: '#f0f' },
       attacks: [Attacks.Shot({ roll: '1d8', toHit: '0d0', range: 4 })]

@@ -1,19 +1,14 @@
 import _ from 'lodash';
 import ROT from 'rot-js';
 import Roll from './dice-roller';
-
 import GameState from '../init/gamestate';
 import Attacks from '../content/attacks/_all';
 import SkillThresholds from '../constants/skill-thresholds';
-
-import MessageQueue, {
-  MessageTypes
-} from '../display/message-handler';
-
+import MessageQueue, { MessageTypes } from '../display/message-handler';
 import { getInventoryIndex } from './inventory-index';
 import { createCombatEstimator } from './combat-math';
 import { describeItem } from './hero-telemetry';
-
+import { canFireProjectile, attackRange } from './projectile-rules';
 const states = new WeakMap();
 
 function decision(me, event, data) {
@@ -274,7 +269,8 @@ function inventoryOptions(me) {
   return getInventoryIndex(me).attacks
     .filter(attack =>
       attack._itemRef &&
-      attack._itemRef.canUse(me)
+      attack._itemRef.canUse(me) &&
+      canFireProjectile(me, attack)
     )
     .map(attack => option(attack));
 }
@@ -542,15 +538,22 @@ function usableOption(me, candidate) {
 
   return (!item || item.canUse(me)) &&
     (!candidate.launcher ||
-      me.isEquipped(candidate.launcher));
+      me.isEquipped(candidate.launcher)) &&
+    canFireProjectile(
+      me, candidate.attack, candidate.launcher
+    );
 }
 
 function canTarget(me, target, candidate, context) {
+  const range = attackRange(
+    candidate.attack, candidate.launcher
+  );
+
   return me.canAttack(target) &&
     target.z === me.z &&
     (me.canSee(target) || me._attackedBy === target) &&
-    distance(me, target) <= candidate.attack.range &&
-    context.visible(candidate.attack.range)
+    distance(me, target) <= range &&
+    context.visible(range)
       .keys[coord(target.x, target.y)];
 }
 
@@ -736,7 +739,9 @@ function threatProfile(enemy, me, context) {
       weapon: candidate.attack._itemRef
         ? candidate.attack._itemRef.name
         : null,
-      range: candidate.attack.range,
+      range: attackRange(
+        candidate.attack, candidate.launcher
+      ),
       damage: estimate.maxDamage * shotsFor(candidate)
     };
   }

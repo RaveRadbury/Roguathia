@@ -30,6 +30,8 @@
 * **magic:** added Cure and Extra Cure with allied healing.
 * **magic:** Priests now start with Cure.
 * **magic:** healing allies awards experience based on HP restored.
+* **combat:** distinguish independently thrown projectiles from ammunition requiring an equipped launcher.
+* **combat:** reduce hand-thrown rock and flint stone damage and range while preserving their slung attack profiles.
 
 ### Features
 
@@ -76,6 +78,7 @@
 * **ui:** added mobile viewport metadata.
 * **ui:** removed rigid minimum-width constraints.
 * **ui:** eliminated excessive empty upgrade and character panel space on narrow displays.
+* **ai:** prevent heroes from selecting or executing launcher-dependent ammunition attacks without compatible equipped launchers.
 
 ### Performance
 

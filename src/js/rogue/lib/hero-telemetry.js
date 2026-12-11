@@ -8,7 +8,7 @@ import MessageQueue, {
 } from '../display/message-handler';
 import { createCombatEstimator } from './combat-math';
 
-export const RULESET = 'lifecycle-1';
+export const RULESET = 'projectiles-1';
 
 export function isHero(entity) {
   return !!(entity && entity._combatReady);
@@ -50,6 +50,9 @@ export function describeItem(item) {
     slotsTaken: item.slotsTaken,
     manaCost: item.manaCost,
     healRoll: item.healRoll,
+    requiresLauncher: !!item.requiresLauncher,
+    handRoll: item.handRoll,
+    handRange: item.handRange,    
     launcher: item.range || null,
     attacks: (item.attacks || []).map(attack => ({
       type: attack.getType(),

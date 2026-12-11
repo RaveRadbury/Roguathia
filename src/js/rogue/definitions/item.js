@@ -213,13 +213,21 @@ export class Item extends Abstract {
   }
 
   pewpew(owner, target, attackNum) {
+    if(!owner.isEquipped(this)) return false;
+
     let fired = false;
 
-    for(let i=0; i<this.range.numShots; i++) {
-      const attacks = _.filter(this.getRangedAttacks(owner),
-        atk => _.contains(atk.possibleTargets(owner), target));
+    for(let i = 0; i < this.range.numShots; i++) {
+      const attacks = _.filter(
+        this.getRangedAttacks(owner),
+        atk => _.contains(
+          atk.possibleTargets(owner, this),
+          target
+        )
+      );
 
       const attack = _.sample(attacks);
+
       if(!attack) break;
 
       attack.use(
@@ -229,6 +237,7 @@ export class Item extends Abstract {
         Roll(this.range.damageBoost) + this.enchantment,
         this
       );
+
       fired = true;
     }
 
