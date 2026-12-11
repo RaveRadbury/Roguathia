@@ -10,6 +10,7 @@ import Glyph from './glyph';
 import Log from '../lib/logger';
 import { WeightedExtension } from '../lib/rot-extensions';
 import MonsterSpawner from '../worldgen/monster-spawner';
+import { rollUnderHit } from '../lib/combat-math';
 
 import Settings from '../constants/settings';
 
@@ -91,9 +92,10 @@ export class Attack extends Abstract {
     const isAttackable = entity && owner.canAttack(entity);
     const isMe = owner.x === x && owner.y === y;
 
-    return GameState.world.isTilePassable(
-      x, y, owner.z, false
-    ) || isMe || isAttackable;
+    return rollUnderHit(
+      hitRoll,
+      defense + owner.level + accuracy - attackNum
+    );
   };
 
   const astar = new ROT.Path.AStar(
@@ -241,7 +243,13 @@ export class Attack extends Abstract {
     });
   }
 
-
+  getDamageStat() {
+  return this instanceof Magic &&
+    (!this._itemRef || this._itemRef.manaCost)
+    ? 'int'
+    : 'str';
+}
+  
   calcDamage(owner, target, launcherBoost = 0) {
 
     // you can resist some elemental damage!
@@ -253,10 +261,7 @@ export class Attack extends Abstract {
     if(this._itemRef) {
       damageBoost += this._itemRef.enchantment;
     }
-    const damageStat = this instanceof Magic &&
-      (!this._itemRef || this._itemRef.manaCost)
-      ? 'int'
-      : 'str';
+    const damageStat = this.getDamageStat();
 
     const val = Roll(this.roll)
       + owner.calcStatBonus(damageStat)

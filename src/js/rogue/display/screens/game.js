@@ -108,7 +108,6 @@ export class GameScreen extends Screen {
       (x, y) => {
         if(!visible[x]) visible[x] = [];
         visible[x][y] = true;
-        world.setExplored(x, y, zLevel, true);
       }
     );
 
@@ -161,7 +160,12 @@ export class GameScreen extends Screen {
         const hasClairvoyance = hasValid('Clairvoyance', x, y);
         const hasWarning = hasValid('Warning', x, y);
         const hasSeen = GameState.world.isExplored(x, y, centerPoint.z);
-        if(!hasSeen && !GameState.renderAll && !hasTelepathy && !hasClairvoyance && !hasWarning) continue;
+        if(!hasSeen &&
+          !isVisible(x, y) &&
+          !GameState.renderAll &&
+          !hasTelepathy &&
+          !hasClairvoyance &&
+          !hasWarning) continue;
 
         const tile = world.getTile(x, y, zLevel);
         if(!tile) continue; // no out of bounds drawing

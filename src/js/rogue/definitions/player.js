@@ -9,16 +9,26 @@ import * as Behaviors from '../content/behaviors/_all';
 import Factions from '../constants/factions';
 import { Entities as Glyphs } from '../constants/glyphs';
 import Log from '../lib/logger';
+import { rememberVisible } from '../lib/hero-ai';
 
 export default class Player extends Character {
   
   constructor(x, y, z, opts = {}) {
     opts.stats = { behaviors: [
-      Behaviors.MaintainsRangedWeapons(), Behaviors.Attacks(), Behaviors.Interacts(), Behaviors.PickUpItems(),
-      Behaviors.DropsGold('0d0'), Behaviors.HealsBelowPercent(50),
-      Behaviors.AlertsOnStep(), Behaviors.DropsItems()
+      Behaviors.Retreats(),
+      Behaviors.MaintainsRangedWeapons(),
+      Behaviors.Attacks(),
+      Behaviors.Interacts(),
+      Behaviors.PickUpItems(),
+      Behaviors.RecoversAmmo(),
+      Behaviors.DropsGold('0d0'),
+      Behaviors.HealsBelowPercent(50),
+      Behaviors.AlertsOnStep(),
+      Behaviors.DropsItems()
     ] };
     super({ key: Glyphs.Player }, x, y, z, opts);
+    this._combatReady = true;
+    this._equipmentDirty = true;
     this.factions.push(Factions.PLAYER);
     this.antiFactions.push(Factions.MONSTER);
     this.spawnSteps = Settings.game.spawnSteps; // spawn creatures every 100 steps
@@ -86,6 +96,8 @@ export default class Player extends Character {
     }
 
     if(this.hp.atMin()) return;
+
+    rememberVisible(this);
 
     this._path = this.rebuildPathingMap();
     

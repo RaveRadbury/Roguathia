@@ -7,11 +7,26 @@ import MessageQueue, { MessageTypes } from '../../display/message-handler';
 import MonsterSpawner from '../../worldgen/monster-spawner';
 import { Stunned } from './conditions';
 import Roll from '../../lib/dice-roller';
+import {
+  maintainHeroEquipment,
+  heroAttack,
+  retreat,
+  isRetreating,
+  recoverAmmo
+} from '../../lib/hero-ai';
+import { rollContest } from '../../lib/combat-math';
 
 /* monsters can attack with this */
 class AttacksBehavior extends Behavior {
-  constructor() { super(Priority.DEFENSE); }
+  constructor() {
+    super(Priority.DEFENSE);
+  }
+
   act(me) {
+    if(me._combatReady) {
+      return !heroAttack(me);
+    }
+
     return !me.tryAttack();
   }
 }
@@ -61,11 +76,18 @@ class StealsBehavior extends Behavior {
     super(Priority.ALWAYS);
     this.percent = percent;
   }
+
   act(me) {
-    if(ROT.RNG.getPercentage() > this.percent) return;
+    if(!rollContest(this.percent)) return;
+
     let didSteal = false;
     let item = null;
-    const entities = GameState.world.getValidEntitiesInRange(me.x, me.y, me.z, 1, ent => me.canAttack(ent));
+
+    const entities = GameState.world.getValidEntitiesInRange(
+      me.x, me.y, me.z, 1,
+      ent => me.canAttack(ent)
+    );
+
     _.each(entities, ent => {
       item = _.sample(ent.inventory);
       if(!item) return;
@@ -74,14 +96,18 @@ class StealsBehavior extends Behavior {
     });
 
     if(didSteal) {
-      MessageQueue.add({ message: `${me.name} stole ${item.name} from ${didSteal.name}!`, type: MessageTypes.COMBAT });
+      MessageQueue.add({
+        message: `${me.name} stole ${item.name} from ${didSteal.name}!`,
+        type: MessageTypes.COMBAT
+      });
+
       didSteal.removeFromInventory(item);
       me.addToInventory(item);
     }
   }
 }
 
-export const Steals = () => new StealsBehavior();
+export const Steals = (percent) => new StealsBehavior(percent);
 
 class SplitsWhenHitBehavior extends Behavior {
   constructor(percent = 100) {
@@ -114,27 +140,10 @@ class MaintainsRangedWeaponsBehavior extends Behavior {
   }
 
   act(me) {
-    if(me._equipmentDirty === false) return true;
-
-    let needsBackup = false;
-
-    const equipped = _.flatten(
-      _.values(me.equipment)
-    );
-
-    _.each(equipped, item => {
-      if(!item.range || item.hasValidAmmo(me)) return;
-
-      if(me.unequip(item)) {
-        needsBackup = true;
-
-        MessageQueue.add({
-          entity: me,
-          type: MessageTypes.ITEM,
-          message: `${me.name} put away ${item.name}: no ammunition.`
-        });
-      }
-    });
+    maintainHeroEquipment(me);
+    return true;
+  }
+}
 
     _.each(me.inventory.slice(), item => {
       if(!item.range || !item.hasValidAmmo(me)) return;
@@ -170,3 +179,35 @@ class MaintainsRangedWeaponsBehavior extends Behavior {
 
 export const MaintainsRangedWeapons = () =>
   new MaintainsRangedWeaponsBehavior();
+
+class RetreatsBehavior extends Behavior {
+  constructor() {
+    super(Priority.STUN + 0.5);
+  }
+
+  act(me) {
+    return !retreat(me);
+  }
+}
+
+export const Retreats = () =>
+  new RetreatsBehavior();
+
+
+class RecoversAmmoBehavior extends Behavior {
+  constructor() {
+    super(Priority.TARGET);
+  }
+
+  act(me) {
+    // A cornered hero should fight or heal, not
+    // abandon its retreat to pursue an arrow.
+    if(isRetreating(me)) return false;
+
+    return !recoverAmmo(me);
+  }
+}
+
+export const RecoversAmmo = () =>
+  new RecoversAmmoBehavior();
+

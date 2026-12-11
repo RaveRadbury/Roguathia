@@ -4,6 +4,7 @@ import Behavior, { Priority } from '../../definitions/behavior';
 import dice from 'dice.js';
 import GameState from '../../init/gamestate';
 import MessageQueue, { MessageTypes } from '../../display/message-handler';
+import { getInventoryIndex } from '../../lib/inventory-index';
 
 class RegeneratesHpBehavior extends Behavior {
   constructor(amount = 1) {
@@ -38,8 +39,9 @@ class HealsBelowPercentBehavior extends Behavior {
   }
 
   act(me) {
-    const healItems = _.filter(me.inventory, item =>
-      item.healRoll && item.canUse(me)
+    const healItems = _.filter(
+      getInventoryIndex(me).healing,
+      item => item.canUse(me)
     );
 
     if(!healItems.length) return true;

@@ -8,6 +8,11 @@ import GameState from '../init/gamestate';
 import Abstract from './abstract';
 import Log from '../lib/logger';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
+import { getIndexedAmmo } from '../lib/inventory-index';
+import {
+  getIndexedAmmo,
+  invalidateIndexedItem
+} from '../lib/inventory-index';
 
 export class Item extends Abstract {
 
@@ -89,8 +94,7 @@ export class Item extends Abstract {
   }
 
   getValidAmmo(owner) {
-    return _.filter(owner.inventory, item =>
-      item.canUse(owner) && _.contains(this.range.ammo, item.getType()));
+    return getIndexedAmmo(owner, this);
   }
 
   getRangedAttacks(owner) {
@@ -148,6 +152,9 @@ export class Item extends Abstract {
 
     if(this.charges != null) {
       this.charges--;
+      if(this.charges <= 0 && !this.autoRemove) {
+        owner.markInventoryChanged();
+      }
 
       if(this.charges <= 0 && this.autoRemove) {
         this.disintegrate(owner, extra.silentDepletion);
@@ -167,7 +174,12 @@ export class Item extends Abstract {
       const attack = _.sample(attacks);
       if(!attack) break;
 
-      attack.use(owner, target, attackNum + i, Roll(this.range.damageBoost));
+      attack.use(
+        owner,
+        target,
+        attackNum + i,
+        Roll(this.range.damageBoost) + this.enchantment
+      );
       fired = true;
     }
 
@@ -210,6 +222,7 @@ export class Item extends Abstract {
   setBUC() {
     const hash = { cursed: -1, uncursed: 1, blessed: 2 };
     this.buc = hash[this.bucName];
+    invalidateIndexedItem(this);
   }
   
   generateBUC(opts = { cursed: 5, blessed: 5, uncursed: 90 }) {

@@ -1,23 +1,35 @@
 ## Unreleased
 
+### Combat AI
+
+* **ai:** added deterministic combat damage and accuracy estimation.
+* **ai:** heroes prioritize attainable proficiency when training.
+* **ai:** heroes prioritize existing proficiency at or below half health.
+* **ai:** heroes intelligently select equipped and inventory attacks.
+* **ai:** added proficiency-aware multi-handed equipment selection.
+* **ai:** heroes assess combined lethal incoming damage.
+* **ai:** added tactical retreat prioritizing explored territory.
+* **ai:** heroes deliberately recover compatible ammunition.
+* **ai:** added charisma-based Follow Leader movement strategy.
+* **ai:** heroes can now exchange positions during movement.
+* **ai:** hero pathfinding treats living party members as traversable.
+* **ai:** wandering heroes can swap positions when otherwise trapped.
+* **ai:** heroes unequip ranged weapons without ammunition.
+* **ai:** healing spell selection accounts for missing HP.
+
 ### Gameplay
-* Wisdom now determines mana bonuses.
-* Intelligence now determines mana-powered spell damage.
-* All armor benefits from enchantment.
-* Ordinary attack rolls have a 5% minimum and 95% maximum success chance.
-* Enchanted Gear and Charged Gear affect eligible possessions.
-* Added Small Cure and Big Cure with allied healing.
-* Priests now start with Small Cure.
-* Healing AI evaluates missing HP when selecting spells.
-* Healing allies awards experience based on HP restored.
-* Physical projectiles have a 95% chance to survive.
-* Surviving projectiles can be recovered and stacked.
-* Missed projectiles are animated.
-* Heroes unequip ranged weapons without ammunition.
-* Added charisma-based Follow Leader movement strategy.
-* Heroes can now exchange positions during movement.
-* Hero pathfinding treats living party members as traversable.
-* Wandering heroes can swap positions when otherwise trapped.
+
+* **character:** Wisdom now determines mana bonuses.
+* **combat:** Intelligence now determines mana-powered spell damage.
+* **combat:** ordinary attack rolls have a 5% minimum and 95% maximum success chance.
+* **combat:** physical projectiles have a 95% chance to survive.
+* **combat:** missed projectiles are animated.
+* **equipment:** all armor benefits from enchantment.
+* **equipment:** Enchanted Gear and Charged Gear affect eligible possessions.
+* **items:** surviving projectiles can be recovered and stacked.
+* **magic:** added Cure and Extra Cure with allied healing.
+* **magic:** Priests now start with Cure.
+* **magic:** healing allies awards experience based on HP restored.
 
 ### Features
 
@@ -61,13 +73,19 @@
 * **ui:** eliminated excessive empty upgrade and character panel space on narrow displays.
 
 ### Performance
-* Decoupled projectile animations from combat resolution.
-* Projectile animations no longer lock the game engine.
-* Added a shared, frame-based projectile animation system.
-* Projectile rendering updates only affected display cells.
-* Bounded simultaneous cosmetic projectile animations.
-* Removed projectile-induced full-screen redraws.
 
+* **ai:** added event-invalidated inventory and ammunition indexes.
+* **ai:** cached distinct inventory attack profiles.
+* **ai:** bounded equipment combination searches by hand capacity.
+* **ai:** cached dice statistics and per-turn visibility calculations.
+* **ai:** bounded retreat and ammunition retrieval pathfinding.
+* **ai:** eliminated full-inventory healing scans.
+* **combat:** decoupled projectile animations from combat resolution.
+* **combat:** projectile animations no longer lock the game engine.
+* **display:** added a shared, frame-based projectile animation system.
+* **display:** projectile rendering updates only affected display cells.
+* **display:** bounded simultaneous cosmetic projectile animations.
+* **display:** removed projectile-induced full-screen redraws.
 * **display:** responsive resizing reuses the existing shared ROT.js display.
 * **display:** tile rendering skips coordinates beyond actual dungeon boundaries.
 * **display:** resize observers and fallback listeners are released during game cleanup.
@@ -79,6 +97,8 @@
 
 ### Development
 
+* **combat:** added shared bounded contested-roll calculations.
+* **world:** transferred dungeon exploration memory from rendering to simulation.
 * **build:** added deployment support for the adaptive display stylesheet.
 * **build:** restored HTML compilation from Jade source templates in GitHub Actions.
 * **build:** deployed newly compiled HTML alongside the JavaScript bundle.

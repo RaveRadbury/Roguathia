@@ -145,13 +145,24 @@ export default class Character extends Entity {
 
   flushTraits() {
     this.traitHash = {};
+    this._equipmentDirty = true;
   }
   // endregion
 
   // region Skill-related functions
   increaseSkill(type) {
-    if(!this.skills[type]) return;
-    this.skills[type].add(1);
+    const skill = this.skills[type];
+
+    if(!skill || skill.atMax()) return;
+
+    const previousRank = this.getSkillLevelValue(type);
+
+    skill.add(1);
+
+    if(skill.atMax() ||
+      this.getSkillLevelValue(type) !== previousRank) {
+      this._equipmentDirty = true;
+    }
   }
 
   getSkillLevel(type) {
@@ -226,6 +237,7 @@ export default class Character extends Entity {
     };
 
     if(acts[buff]) acts[buff]();
+    this.markInventoryChanged();
 
     this.flushTraits();
   }
@@ -314,25 +326,43 @@ export default class Character extends Entity {
     return true;
   }
 
+  markInventoryChanged() {
+    this._inventoryRevision =
+      (this._inventoryRevision || 0) + 1;
+
+    this._equipmentDirty = true;
+  }
+
   addToInventory(item) {
-    if(!item || this.hp.atMin() ||
-       this.isEquipped(item) ||
-       _.contains(this.inventory, item)) return;
+    if(!item ||
+      this.hp.atMin() ||
+      this.isEquipped(item) ||
+      _.contains(this.inventory, item)) return;
+
     if(item.goldValue) {
       this.gold += item.goldValue;
       return;
     }
 
-    this._equipmentDirty = true;
+    if(this.tryToStack(item)) {
+      this.markInventoryChanged();
+      return;
+    }
 
-    if(this.tryToStack(item)) return;
-    if(this.tryEquip(item)) return;
+    // Heroes evaluate newly acquired weapons through
+    // the combat AI rather than the old rarity system.
+    if(!this._combatReady ||
+      item.getParentType() !== 'hands') {
+      if(this.tryEquip(item)) return;
+    }
+
     this.inventory.push(item);
+    this.markInventoryChanged();
   }
 
   removeFromInventory(item) {
     this.inventory = _.without(this.inventory, item);
-    this._equipmentDirty = true;
+    this.markInventoryChanged();
   }
   // endregion
 
@@ -445,7 +475,7 @@ export default class Character extends Entity {
     if(item.unequip) item.unequip(this);
 
     this.flushTraits();
-    this._equipmentDirty = true;
+    this.markInventoryChanged();
     return true;
   }
 
@@ -788,10 +818,12 @@ export default class Character extends Entity {
 
   // region Stat manipulation
   abuse(stat, loss = '1d1') {
+    this._equipmentDirty = true;
     this[stat] = Math.max(this[stat]-(Roll(loss)), Settings.game.minStatValue);
   }
 
   exercise(stat, gain = '1d1') {
+    this._equipmentDirty = true;
     this[stat] += (Roll(gain));
   }
   // endregion
