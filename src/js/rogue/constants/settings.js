@@ -43,7 +43,7 @@ export default {
         align: 0,
         speed: 100,
         sight: 4,
-        sound: 50,
+        sound: 10,
         killXp: '0d0',
         spawnHp: '15d1',
         spawnMp: '0d0',
