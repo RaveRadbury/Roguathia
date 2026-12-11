@@ -15,6 +15,9 @@
 * Missed projectiles are animated.
 * Heroes unequip ranged weapons without ammunition.
 * Added charisma-based Follow Leader movement strategy.
+* Heroes can now exchange positions during movement.
+* Hero pathfinding treats living party members as traversable.
+* Wandering heroes can swap positions when otherwise trapped.
 
 ### Features
 

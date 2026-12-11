@@ -117,8 +117,18 @@ export default class Player extends Character {
   }
 
   simplePathingMap(targetX = this.x, targetY = this.y) {
-    const canPass = (x, y) => GameState.world.isTilePassable(x, y, this.z);
-    return new ROT.Path.Dijkstra(targetX, targetY, canPass, { topology: 8 });
+    const canPass = (x, y) => {
+      const world = GameState.world;
+      const entity = world.getEntity(x, y, this.z);
+
+      return world.isTilePassable(x, y, this.z) ||
+        entity === this ||
+        world.canSwapHeroes(this, entity);
+    };
+
+    return new ROT.Path.Dijkstra(
+      targetX, targetY, canPass, { topology: 8 }
+    );
   }
   
   die(killer) {

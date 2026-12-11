@@ -343,6 +343,51 @@ export default class World {
   }
 
   // region Entity functions
+  canSwapHeroes(first, second) {
+    return !!(
+      first &&
+      second &&
+      first !== second &&
+      first.z === second.z &&
+      _.contains(GameState.players, first) &&
+      _.contains(GameState.players, second) &&
+      !first.hp.atMin() &&
+      !second.hp.atMin()
+    );
+  }
+
+  swapHeroes(first, second) {
+    if(!this.canSwapHeroes(first, second)) return false;
+
+    const { x, y, z } = first;
+
+    const distance = Math.max(
+      Math.abs(x - second.x),
+      Math.abs(y - second.y)
+    );
+
+    if(distance !== 1) return false;
+
+    if(this.getEntity(x, y, z) !== first ||
+      this.getEntity(second.x, second.y, z) !== second) {
+      return false;
+    }
+
+    this.entities[z][x][y] = second;
+    this.entities[z][second.x][second.y] = first;
+
+    first.x = second.x;
+    first.y = second.y;
+
+    second.x = x;
+    second.y = y;
+
+    first._path = first.rebuildPathingMap();
+    second._path = second.rebuildPathingMap();
+
+    return true;
+  }
+
   moveEntity(entity, x, y, z) {
     if(!this.isTileEmpty(x, y, z)) return false;
     

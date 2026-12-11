@@ -556,9 +556,22 @@ export default class Character extends Entity {
   // region Movement (pathfinding, stepping)
   stepRandomly() {
     const tiles = GameState.world.getAllTilesInRange(this.x, this.y, this.z, 1);
-    const validTiles = _.map(tiles, (tile, i) =>
-      tile.glyph.key && GameState.world.isTileEmpty(tile.x, tile.y, tile.z)
-        ? i + 1 : null);
+    let validTiles = _.map(tiles, (tile, i) =>
+      tile.glyph.key &&
+      GameState.world.isTileEmpty(tile.x, tile.y, tile.z)
+        ? i + 1 : null
+    );
+
+    if(!_.some(validTiles)) {
+      validTiles = _.map(tiles, (tile, i) =>
+        tile.glyph.key &&
+        GameState.world.canSwapHeroes(
+          this,
+          GameState.world.getEntity(tile.x, tile.y, tile.z)
+        )
+          ? i + 1 : null
+      );
+    }
     let direction = _(validTiles).compact().sample() - 1; // adjustment for array
     let newTile = tiles[direction]; // default to a random tile
 
@@ -592,7 +605,9 @@ export default class Character extends Entity {
 
     const isBlocked = route => _.some(route, step => {
       const entity = GameState.world.getEntity(step.x, step.y, this.z);
-      return entity && !this.canAttack(entity);
+      return entity &&
+        !this.canAttack(entity) &&
+        !GameState.world.canSwapHeroes(this, entity);
     });
 
     let chosenPath = path;
@@ -623,7 +638,7 @@ export default class Character extends Entity {
       const entity = GameState.world.getEntity(x, y, this.z);
       const isAttackable = entity && this.canAttack(entity);
       const isMe = this.x === x && this.y === y;
-      return GameState.world.isTilePassable(x, y, this.z) || isMe || isAttackable;
+      return GameState.world.isTilePassable(x, y, this.z) || isMe || isAttackable || GameState.world.canSwapHeroes(this, entity);
     };
     const astar = new ROT.Path.AStar(target.x, target.y, canPass);
 
@@ -636,11 +651,18 @@ export default class Character extends Entity {
   }
 
   moveTo(x, y) {
-    return GameState.world.moveEntity(this, x, y, this.z);
+    const world = GameState.world;
+    const occupant = world.getEntity(x, y, this.z);
+
+    if(world.canSwapHeroes(this, occupant)) {
+      return world.swapHeroes(this, occupant);
+    }
+
+    return world.moveEntity(this, x, y, this.z);
   }
 
   move(newTile) {
-    return GameState.world.moveEntity(this, newTile.x, newTile.y, newTile.z);
+    return this.moveTo(newTile.x, newTile.y);
   }
 
   alertAllInRange(soundRange = this.getSoundEmission()) {
