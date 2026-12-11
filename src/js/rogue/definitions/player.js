@@ -63,12 +63,6 @@ export default class Player extends Character {
 
     this.addBehavior(selected());
   }
-
-    const selected =
-      behaviors[template.ai] || Behaviors.ExploresDungeon;
-
-    this.addBehavior(selected());
-  }
   
   getSpawnSteps() {
     return this.getStat('spawnSteps');
