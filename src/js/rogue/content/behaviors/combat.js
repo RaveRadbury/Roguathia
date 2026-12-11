@@ -134,52 +134,6 @@ class SplitsWhenHitBehavior extends Behavior {
 
 export const SplitsWhenHit = (percent) => new SplitsWhenHitBehavior(percent);
 
-class MaintainsRangedWeaponsBehavior extends Behavior {
-  constructor() {
-    super(Priority.DEFENSE - 0.5);
-  }
-
-  act(me) {
-    maintainHeroEquipment(me);
-    return true;
-  }
-}
-
-    _.each(me.inventory.slice(), item => {
-      if(!item.range || !item.hasValidAmmo(me)) return;
-
-      if(me.tryEquip(item)) {
-        MessageQueue.add({
-          entity: me,
-          type: MessageTypes.ITEM,
-          message: `${me.name} equipped ${item.name}.`
-        });
-      }
-    });
-
-    if(needsBackup) {
-      const backups = _(me.inventory)
-        .filter(item =>
-          item.getParentType() === 'hands' &&
-          !item.range
-        )
-        .sortBy(item => -item.value())
-        .value();
-
-      _.each(backups, item => {
-        if(me.canEquip(item)) me.equip(item);
-      });
-    }
-
-    me._equipmentDirty = false;
-
-    return true;
-  }
-}
-
-export const MaintainsRangedWeapons = () =>
-  new MaintainsRangedWeaponsBehavior();
-
 class RetreatsBehavior extends Behavior {
   constructor() {
     super(Priority.STUN + 0.5);

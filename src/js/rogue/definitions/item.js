@@ -8,7 +8,6 @@ import GameState from '../init/gamestate';
 import Abstract from './abstract';
 import Log from '../lib/logger';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
-import { getIndexedAmmo } from '../lib/inventory-index';
 import {
   getIndexedAmmo,
   invalidateIndexedItem
