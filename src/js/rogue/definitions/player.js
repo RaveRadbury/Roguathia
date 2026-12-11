@@ -57,6 +57,16 @@ export default class Player extends Character {
     const selected =
       behaviors[template.ai] || Behaviors.ExploresDungeon;
 
+    if(template.ai === 'Follow') {
+      this.addBehavior(Behaviors.KeepsUpWithLeader());
+    }
+
+    this.addBehavior(selected());
+  }
+
+    const selected =
+      behaviors[template.ai] || Behaviors.ExploresDungeon;
+
     this.addBehavior(selected());
   }
   

@@ -3,6 +3,8 @@ import _ from 'lodash';
 import Behavior, { Priority } from '../../definitions/behavior';
 import GameState from '../../init/gamestate';
 import { createPickupPolicy } from '../../lib/ammo-policy';
+import { isRetreating } from '../../lib/hero-ai';
+import { telemetry } from '../../lib/hero-telemetry';
 
 const isTargetBad = (me) => {
   return !me.target || (me.target && me.target.hp.atMin()) || (me.target && me.target.z !== me.z);
@@ -242,53 +244,98 @@ class AlertsOnStepBehavior extends Behavior {
 
 export const AlertsOnStep = () => new AlertsOnStepBehavior();
 
+function findLeader(me, sight = me.getSight()) {
+  const candidates = [];
+  const charisma = me.getCha();
+
+  GameState.world.fov[me.z].compute(
+    me.x, me.y, sight,
+    (x, y) => {
+      const hero = GameState.world.getEntity(x, y, me.z);
+
+      if(!hero ||
+         hero === me ||
+         !_.contains(GameState.players, hero) ||
+         hero.hp.atMin() ||
+         !me.canSee(hero) ||
+         hero.getCha() <= charisma) {
+        return;
+      }
+
+      candidates.push(hero);
+    }
+  );
+
+  if(!candidates.length) return null;
+
+  return _.max(candidates, hero => hero.getCha());
+}
+
+function leaderDistance(me, leader) {
+  return Math.max(
+    Math.abs(me.x - leader.x),
+    Math.abs(me.y - leader.y)
+  );
+}
+
+function approachLeader(me, leader) {
+  const path = leader._path ||
+    me.simplePathingMap(leader.x, leader.y);
+
+  return me.stepTowards(leader, path);
+}
+
+class KeepsUpWithLeaderBehavior extends Behavior {
+  constructor() {
+    super(Priority.STUN + 0.75);
+  }
+
+  act(me) {
+    if(isRetreating(me)) return true;
+
+    const sight = me.getSight();
+    const leader = findLeader(me, sight);
+
+    if(!leader) return true;
+
+    const distance = leaderDistance(me, leader);
+    const threshold = Math.max(2, sight - 1);
+
+    if(distance < threshold) return true;
+
+    if(!approachLeader(me, leader)) return true;
+
+    telemetry(me, 'urgent-follow', {
+      leaderId: leader.__id,
+      leaderName: leader.name,
+      sight,
+      threshold,
+      previousDistance: distance,
+      distance: leaderDistance(me, leader)
+    });
+
+    return false;
+  }
+}
+
+export const KeepsUpWithLeader = () =>
+  new KeepsUpWithLeaderBehavior();
+
 class FollowsLeaderBehavior extends Behavior {
   constructor() {
     super(Priority.MOVE);
   }
 
   act(me) {
-    const candidates = [];
-    const charisma = me.getCha();
+    const leader = findLeader(me);
 
-    GameState.world.fov[me.z].compute(
-      me.x, me.y, me.getSight(),
-      (x, y) => {
-        const hero = GameState.world.getEntity(x, y, me.z);
-
-        if(!hero ||
-           hero === me ||
-           !_.contains(GameState.players, hero) ||
-           hero.hp.atMin() ||
-           !me.canSee(hero) ||
-           hero.getCha() <= charisma) {
-          return;
-        }
-
-        candidates.push(hero);
-      }
-    );
-
-    if(!candidates.length) {
+    if(!leader) {
       me.stepRandomly();
       return false;
     }
 
-    const leader = _.max(
-      candidates,
-      hero => hero.getCha()
-    );
-
-    const distance = Math.max(
-      Math.abs(me.x - leader.x),
-      Math.abs(me.y - leader.y)
-    );
-
-    if(distance > 1) {
-      const path = leader._path ||
-        me.simplePathingMap(leader.x, leader.y);
-
-      me.stepTowards(leader, path);
+    if(leaderDistance(me, leader) > 1) {
+      approachLeader(me, leader);
     }
 
     return false;

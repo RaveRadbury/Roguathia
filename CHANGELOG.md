@@ -22,6 +22,7 @@
 * **ai:** recognize death-triggered area explosions as conditional tactical hazards.
 * **ai:** avoid entering potentially lethal blast zones or displacing allies into them.
 * **ai:** consider allied casualties and possible chain reactions before delivering lethal attacks to explosive creatures.
+* **ai:** followers prioritize catching up when their leader approaches the boundary of their vision.
 
 ### Gameplay
 
