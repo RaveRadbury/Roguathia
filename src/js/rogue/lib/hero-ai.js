@@ -854,6 +854,14 @@ function potentialDamage(
   return repeatable + suicidal + blast;
 }
 
+function dangerAt(profiles, position) {
+  return profiles.reduce((sum, profile) =>
+    sum + potentialDamage(
+      profile, distance(profile.enemy, position)
+    ), 0
+  );
+}
+
 // ==========================================================
 // BOUNDED LOCAL PATHFINDING
 // ==========================================================

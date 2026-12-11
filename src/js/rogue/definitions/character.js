@@ -735,6 +735,10 @@ export default class Character extends Entity {
     return world.moveEntity(this, x, y, this.z);
   }
 
+  move(newTile) {
+    return this.moveTo(newTile.x, newTile.y);
+  }
+
   alertAllInRange(soundRange = this.getSoundEmission()) {
     const entities = GameState.world.getValidEntitiesInRange(this.x, this.y, this.z, soundRange, (entity) => entity.canAttack(this));
     _.each(entities, (entity) => {
