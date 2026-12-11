@@ -71,5 +71,6 @@ export const MessageTypes = {
   META: 'Meta',
   ITEM: 'Item',
   SYSTEM: 'System',
-  ERROR: 'Error'
+  ERROR: 'Error',
+  DECISION: 'Decision'
 };

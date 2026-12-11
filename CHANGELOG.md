@@ -54,6 +54,7 @@
 * **logging:** added chronological log browsing with category filtering and historical pagination.
 * **logging:** exposed the previously unavailable Character message category.
 * **logging:** added System and Error message categories.
+* **logging:** archive AI attack selections, equipment comparisons, threat assessments, retreat paths, ammunition recovery decisions and proficiency advancement.
 * **options:** added Download Logs for complete JSON Lines exports.
 * **options:** added Clear Logs with explicit confirmation.
 * **options:** added stored, pending and failed message counters.

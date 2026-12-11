@@ -15,6 +15,27 @@ import { createCombatEstimator } from './combat-math';
 
 const states = new WeakMap();
 
+function decision(me, event, data) {
+  MessageQueue.archive({
+    entity: me,
+    type: MessageTypes.DECISION,
+    message: JSON.stringify(
+      Object.assign({
+        event,
+        actorTurn: me.currentTurn,
+        x: me.x,
+        y: me.y,
+        hp: me.hp.cur,
+        maxHp: me.hp.max
+      }, data),
+      (key, value) =>
+        typeof value === 'number' && !Number.isFinite(value)
+          ? String(value)
+          : value
+    )
+  }, false);
+}
+
 const equipped = owner =>
   _.flatten(_.values(owner.equipment));
 
@@ -262,12 +283,15 @@ function scoreOption(me, target, candidate, context,
   const shots = shotsFor(candidate);
 
   let expected = 0;
+  let hitProbability = null;
 
   for(let i = 0; i < shots; i++) {
     const estimate = context.estimator.estimate(
       me, target, candidate.attack,
       attackNum + i, candidate.launcher
     );
+
+    if(i === 0) hitProbability = estimate.hit;
 
     expected += estimate.expected;
   }
@@ -277,6 +301,7 @@ function scoreOption(me, target, candidate, context,
     target,
     shots,
     expected,
+    hitProbability,
     rank: expected > 0
       ? proficiencyPriority(me, candidate.attack)
       : 0
@@ -322,7 +347,7 @@ function weaponScore(me, item, target, context) {
 
 // Bounded dynamic programming over hand slots and skill rank.
 // No exponential enumeration of equipment combinations.
-function chooseLoadout(me, candidates, slots, target, context) {
+function chooseLoadout(me, candidates, slots, target, context, scores) {
   let states = [{
     used: 0,
     rank: 0,
@@ -333,6 +358,7 @@ function chooseLoadout(me, candidates, slots, target, context) {
 
   candidates.forEach(item => {
     const score = weaponScore(me, item, target, context);
+    scores.set(item, score);    
     const next = Object.create(null);
 
     function insert(state) {
@@ -428,8 +454,11 @@ export function maintainHeroEquipment(me) {
     (!item.range || item.hasValidAmmo(me))
   );
 
+  const scores = new Map();
+  const previous = current.slice();
+
   let best = chooseLoadout(
-    me, candidates, slots, target, context
+    me, candidates, slots, target, context, scores
   );
 
   // Permit dedicated unarmed characters to remain unarmed.
@@ -481,6 +510,22 @@ export function maintainHeroEquipment(me) {
   state.gearTarget = target;
 
   if(changed) {
+    const describe = item => ({
+      name: item.name,
+      score: scores.get(item) || null,
+      cursed: item.isCursed()
+    });
+
+    decision(me, 'equipment-selection', {
+      mode,
+      target: target ? target.name : null,
+      previous: previous.map(describe),
+      selected: selected.map(describe),
+      equipped: (me.equipment.hands || []).map(describe),
+      selectedRank: best.rank,
+      selectedExpectedDamage: best.expected
+    });
+
     state.context = null;
   }
 }
@@ -623,6 +668,29 @@ export function heroAttack(me) {
 
       acted = true;
 
+      if(i === 0) {
+        decision(me, 'attack-selection', {
+          mode: trainingMode(me) ? 'training' : 'survival',
+          target: target.name,
+          targetId: target.__id,
+          targetHp: target.hp.cur,
+          distance: distance(me, target),
+          attack: attack.getType(),
+          weapon: attack._itemRef ? attack._itemRef.name : null,
+          launcher: candidate.launcher
+            ? candidate.launcher.name
+            : null,
+          bash: candidate.bash,
+          inventoryAttack: !action.group,
+          attackNum,
+          plannedShots: action.shots,
+          hitProbability: action.hitProbability,
+          expectedDamage: action.expected,
+          priority: action.rank,
+          proficiency: me.getSkillLevelValue(attack.getType())
+        });
+      }
+
       if(candidate.bash) {
         target._attackedBy = me;
         attack.tryHit(me, target, attackNum++);
@@ -661,6 +729,10 @@ function threatProfile(enemy, me, context) {
     );
 
     return {
+      attack: candidate.attack.getType(),
+      weapon: candidate.attack._itemRef
+        ? candidate.attack._itemRef.name
+        : null,
       range: candidate.attack.range,
       damage: estimate.maxDamage * shotsFor(candidate)
     };
@@ -837,6 +909,21 @@ export function retreat(me) {
 
   if(currentRisk >= me.hp.cur) {
     if(!state.retreating) {
+      decision(me, 'retreat-start', {
+        currentRisk,
+        totalPotential,
+        threats: threats.map(profile => ({
+          enemy: profile.enemy.name,
+          enemyId: profile.enemy.__id,
+          distance: distance(profile.enemy, me),
+          turns: profile.turns,
+          potentialDamage: potentialDamage(
+            profile, distance(profile.enemy, me)
+          ),
+          equippedAttacks: profile.groups,
+          inventoryAttacks: profile.inventory
+        }))
+      });
       MessageQueue.add({
         entity: me,
         type: MessageTypes.CHARACTER,
@@ -920,7 +1007,20 @@ export function retreat(me) {
   });
 
   // Cornered: allow emergency healing or fighting.
-  if(!best) return false;
+  if(!best) {
+    if(state.lastCorneredLog == null ||
+       me.currentTurn - state.lastCorneredLog >= 20) {
+      decision(me, 'retreat-cornered', {
+        currentRisk,
+        totalPotential,
+        nearestThreat: currentDistance
+      });
+
+      state.lastCorneredLog = me.currentTurn;
+    }
+
+    return false;
+  }
 
   const previous = { x: me.x, y: me.y };
 
@@ -929,6 +1029,18 @@ export function retreat(me) {
   }
 
   state.lastRetreat = previous;
+  state.lastCorneredLog = null;
+
+  decision(me, 'retreat-step', {
+    from: previous,
+    step: best.first,
+    destination: { x: best.x, y: best.y },
+    currentRisk,
+    stepRisk: bestScore[1],
+    destinationRisk: bestScore[0],
+    unknownTiles: best.unknown,
+    pathLength: best.depth
+  });
 
   me.doBehavior('step');
 

@@ -159,9 +159,26 @@ export default class Character extends Entity {
 
     skill.add(1);
 
-    if(skill.atMax() ||
-      this.getSkillLevelValue(type) !== previousRank) {
+    const rank = this.getSkillLevelValue(type);
+
+    if(skill.atMax() || rank !== previousRank) {
       this._equipmentDirty = true;
+
+      MessageQueue.archive({
+        entity: this,
+        type: MessageTypes.DECISION,
+        message: JSON.stringify({
+          event: 'proficiency-advancement',
+          actorTurn: this.currentTurn,
+          skill: type,
+          previousRank,
+          rank,
+          rankName: this.getSkillLevel(type).name,
+          experience: skill.cur,
+          cap: skill.max,
+          mastered: skill.atMax()
+        })
+      }, false);
     }
   }
 
