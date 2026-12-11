@@ -134,6 +134,20 @@ class SplitsWhenHitBehavior extends Behavior {
 
 export const SplitsWhenHit = (percent) => new SplitsWhenHitBehavior(percent);
 
+class MaintainsRangedWeaponsBehavior extends Behavior {
+  constructor() {
+    super(Priority.DEFENSE - 0.5);
+  }
+
+  act(me) {
+    maintainHeroEquipment(me);
+    return true;
+  }
+}
+
+export const MaintainsRangedWeapons = () =>
+  new MaintainsRangedWeaponsBehavior();
+
 class RetreatsBehavior extends Behavior {
   constructor() {
     super(Priority.STUN + 0.5);
