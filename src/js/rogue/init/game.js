@@ -36,6 +36,7 @@ export default class Game {
 
     this.listeners = {};
     this.timers = [];
+    this.projectileFrame = null;
 
     const bindToScreen = (event) => {
       const listener = (e) => {
@@ -396,7 +397,7 @@ export default class Game {
 
     this.displayArea = null;    
     _.each(this.timers, timer => clearTimeout(timer));
-    this.projectileFrame = null;
+    this.timers = [];
 
     if(this.currentScreen) {
       this.currentScreen.exit(this.display);

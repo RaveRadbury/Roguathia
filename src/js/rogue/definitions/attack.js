@@ -130,56 +130,6 @@ export class Attack extends Abstract {
     z: owner.z
   });
 }
-    
-    astar.compute(owner.x, owner.y, pathCallback);
-
-    path.shift();
-
-    if(!path.length) path = [{ x: owner.x, y: owner.y }];
-
-    const projectile = new Projectile(this.glyph);
-
-    projectile.z = owner.z;
-    projectile.x = path[0].x;
-    projectile.y = path[0].y;
-
-    GameState.projectiles.push(projectile);
-
-    const moveTo = (x, y) => {
-      projectile.x = x;
-      projectile.y = y;
-      game.refresh();
-    };
-
-    const finalize = () => {
-      try {
-        GameState.projectiles = _.without(
-          GameState.projectiles, projectile
-        );
-
-        game.refresh();
-        callback({
-          x: projectile.x,
-          y: projectile.y,
-          z: projectile.z
-        });
-      } finally {
-        engine.unlock();
-      }
-    };
-
-    engine.lock();
-
-    _.each(path, (step, i) => {
-      game.defer(() => {
-        try {
-          moveTo(step.x, step.y);
-        } finally {
-          if(i === path.length - 1) finalize();
-        }
-      }, i * (Settings.game.turnDelay / 5));
-    });
-  }
   
   use(owner, target, attackNum, launcherBoost = 0) {
     target._attackedBy = owner;
