@@ -114,26 +114,32 @@ class MaintainsRangedWeaponsBehavior extends Behavior {
   }
 
   act(me) {
+    if(me._equipmentDirty === false) return true;
+
+    let needsBackup = false;
+
     const equipped = _.flatten(
       _.values(me.equipment)
     );
 
     _.each(equipped, item => {
-      if(item.range && !item.hasValidAmmo(me)) {
-        if(me.unequip(item)) {
-          MessageQueue.add({
-            entity: me,
-            type: MessageTypes.ITEM,
-            message: `${me.name} put away ${item.name}: no ammunition.`
-          });
-        }
+      if(!item.range || item.hasValidAmmo(me)) return;
+
+      if(me.unequip(item)) {
+        needsBackup = true;
+
+        MessageQueue.add({
+          entity: me,
+          type: MessageTypes.ITEM,
+          message: `${me.name} put away ${item.name}: no ammunition.`
+        });
       }
     });
 
     _.each(me.inventory.slice(), item => {
-      if(item.range && !item.hasValidAmmo(me)) return;
+      if(!item.range || !item.hasValidAmmo(me)) return;
 
-      if(!me.isEquipped(item) && me.tryEquip(item)) {
+      if(me.tryEquip(item)) {
         MessageQueue.add({
           entity: me,
           type: MessageTypes.ITEM,
@@ -141,6 +147,22 @@ class MaintainsRangedWeaponsBehavior extends Behavior {
         });
       }
     });
+
+    if(needsBackup) {
+      const backups = _(me.inventory)
+        .filter(item =>
+          item.getParentType() === 'hands' &&
+          !item.range
+        )
+        .sortBy(item => -item.value())
+        .value();
+
+      _.each(backups, item => {
+        if(me.canEquip(item)) me.equip(item);
+      });
+    }
+
+    me._equipmentDirty = false;
 
     return true;
   }

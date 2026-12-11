@@ -322,6 +322,9 @@ export default class Character extends Entity {
       this.gold += item.goldValue;
       return;
     }
+
+    this._equipmentDirty = true;
+
     if(this.tryToStack(item)) return;
     if(this.tryEquip(item)) return;
     this.inventory.push(item);
@@ -329,6 +332,7 @@ export default class Character extends Entity {
 
   removeFromInventory(item) {
     this.inventory = _.without(this.inventory, item);
+    this._equipmentDirty = true;
   }
   // endregion
 
@@ -441,6 +445,7 @@ export default class Character extends Entity {
     if(item.unequip) item.unequip(this);
 
     this.flushTraits();
+    this._equipmentDirty = true;
     return true;
   }
 
