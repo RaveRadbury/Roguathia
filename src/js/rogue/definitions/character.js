@@ -11,22 +11,16 @@ import * as Traits from '../content/traits/_all';
 import GameState from '../init/gamestate';
 import Attacks from '../content/attacks/_all';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
-
 import loadValue from '../lib/value-assign';
 import calc from '../lib/directional-probability';
 import Log from '../lib/logger';
 import Id from '../lib/gen-id';
-
 import SkillThresholds, * as Thresholds from '../constants/skill-thresholds';
 import { SkilledAttack } from '../definitions/attack';
-
 import Settings from '../constants/settings';
 import Names from '../content/flavor/names';
-
-import {
-  heroSnapshot,
-  isHero
-} from '../lib/hero-telemetry';
+import { heroSnapshot, isHero } from '../lib/hero-telemetry';
+import { canEnterBlastTile } from '../lib/blast-hazards';
 
 const defaultBehaviors = [Behaviors.RegeneratesHp(), Behaviors.RegeneratesMp()];
 
@@ -722,15 +716,23 @@ export default class Character extends Entity {
     const world = GameState.world;
     const occupant = world.getEntity(x, y, this.z);
 
+    if(!canEnterBlastTile(this, x, y)) {
+      return false;
+    }
+
     if(world.canSwapHeroes(this, occupant)) {
+      // Do not save ourselves by pushing an ally into
+      // a potentially lethal blast zone.
+      if(!canEnterBlastTile(
+        occupant, this.x, this.y
+      )) {
+        return false;
+      }
+
       return world.swapHeroes(this, occupant, reason);
     }
 
     return world.moveEntity(this, x, y, this.z);
-  }
-
-  move(newTile) {
-    return this.moveTo(newTile.x, newTile.y);
   }
 
   alertAllInRange(soundRange = this.getSoundEmission()) {

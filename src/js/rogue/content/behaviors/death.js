@@ -6,6 +6,7 @@ import Behavior, { Priority } from '../../definitions/behavior';
 import GameState from '../../init/gamestate';
 import MessageQueue, { MessageTypes } from '../../display/message-handler';
 import { Gold, Corpse } from '../items/_special';
+import { telemetry, isHero } from '../../lib/hero-telemetry';
 
 /* die after a period of time */
 class KillsSelfAfterPeriodOfTimeBehavior extends Behavior {
@@ -83,7 +84,27 @@ class ExplodesBehavior extends Behavior {
     MessageQueue.add({ message: `${me.name} violently explodes!`, type: MessageTypes.COMBAT });
     _.each(GameState.world.getValidEntitiesInRange(me.x, me.y, me.z, this.range), (entity) => {
       if(me === entity || entity.hp.atMin()) return; // infinite loop prevention
-      entity.takeDamage(Roll(this.roll), me);
+      const before = entity.hp.cur;
+      const damage = Roll(this.roll);
+
+      entity.takeDamage(damage, me);
+
+      if(isHero(me) || isHero(entity)) {
+        telemetry(me, 'death-blast-damage', {
+          sourceId: me.__id,
+          sourceName: me.name,
+          victimId: entity.__id,
+          victimName: entity.name,
+          victimLevel: entity.level,
+          radius: this.range,
+          damage,
+          hpBefore: before,
+          hpAfter: entity.hp.cur,
+          hpLost: Math.max(
+            0, before - entity.hp.cur
+          )
+        });
+      }
     });
   }
 }

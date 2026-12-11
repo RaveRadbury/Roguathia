@@ -19,6 +19,9 @@
 * **ai:** coordinate physical ammunition acquisition between mutually visible heroes according to Shot proficiency.
 * **ai:** give less-developed heroes priority when competing for ammunition within the same proficiency rank.
 * **ai:** apply ammunition ownership rules to ordinary pickups, exploration targets and dedicated recovery.
+* **ai:** recognize death-triggered area explosions as conditional tactical hazards.
+* **ai:** avoid entering potentially lethal blast zones or displacing allies into them.
+* **ai:** consider allied casualties and possible chain reactions before delivering lethal attacks to explosive creatures.
 
 ### Gameplay
 
@@ -68,6 +71,7 @@
 * **logging:** record actual healing, overhealing, allied healing and lifetime regeneration totals.
 * **logging:** record combat outcomes with attacker, target, weapon and launcher identities.
 * **logging:** record ammunition deference and hero position exchanges with their participants and purposes.
+* **logging:** record retreat termination reasons and durations alongside actual death-explosion damage.
 
 ### Bug Fixes
 
@@ -84,6 +88,8 @@
 * **ui:** eliminated excessive empty upgrade and character panel space on narrow displays.
 * **ai:** prevent heroes from selecting or executing launcher-dependent ammunition attacks without compatible equipped launchers.
 * **ai:** prevent reciprocal ammunition recovery swaps and collect ammunition immediately upon arrival.
+* **ai:** cap damaging suicidal attacks at one execution while preserving speed-dependent threat reach.
+* **ai:** terminate blast-related retreating when the hero has escaped the relevant danger.
 
 ### Performance
 

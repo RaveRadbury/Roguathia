@@ -10,6 +10,7 @@ import { createCombatEstimator } from './combat-math';
 import { describeItem } from './hero-telemetry';
 import { canFireProjectile, attackRange, isPhysicalProjectile } from './projectile-rules';
 import { createPickupPolicy, collectGroundItems } from './ammo-policy';
+import { deathBlasts, blastDamageAt, blastWouldKillHero } from './blast-hazards';
 
 const states = new WeakMap();
 
@@ -65,12 +66,12 @@ function stateFor(me) {
 function contextFor(me) {
   const state = stateFor(me);
   if(state.floor !== me.z) {
+    endRetreat(me, state, 'floor-change');
+
     state.floor = me.z;
-    state.retreating = false;
-    state.lastRetreat = null;
     state.gearTarget = null;
     state.context = null;
-    }
+  }
   const old = state.context;
 
   if(old &&
@@ -550,6 +551,29 @@ function canTarget(me, target, candidate, context) {
       .keys[coord(target.x, target.y)];
 }
 
+function canFinishSafely(
+  me, target, candidate, context,
+  attackNum, shots = shotsFor(candidate)
+) {
+  if(!deathBlasts(target).length) return true;
+
+  const estimate = context.estimator.estimate(
+    me, target, candidate.attack,
+    attackNum, candidate.launcher
+  );
+
+  // Nonlethal attacks need not trigger the blast.
+  if(estimate.maxDamage * shots < target.hp.cur) {
+    return true;
+  }
+
+  return !blastWouldKillHero(
+    me,
+    target,
+    context.visible(context.sight).entities
+  );
+}
+
 function bestAction(me, candidates, context, attackNum) {
   let best = null;
 
@@ -557,7 +581,12 @@ function bestAction(me, candidates, context, attackNum) {
     if(!usableOption(me, candidate)) return;
 
     context.enemies.forEach(target => {
-      if(!canTarget(me, target, candidate, context)) return;
+      if(!canTarget(me, target, candidate, context) ||
+         !canFinishSafely(
+           me, target, candidate, context, attackNum
+         )) {
+        return;
+      }
 
       const score = scoreOption(
         me, target, candidate, context, attackNum
@@ -661,7 +690,10 @@ export function heroAttack(me) {
     for(let i = 0; i < shots; i++) {
       if(me.hp.atMin() ||
          !usableOption(me, candidate) ||
-         !canTarget(me, target, candidate, context)) {
+         !canTarget(me, target, candidate, context) ||
+         !canFinishSafely(
+           me, target, candidate, context, attackNum, 1
+         )) {
         break;
       }
 
@@ -714,13 +746,16 @@ export function heroAttack(me) {
 // ==========================================================
 
 function threatProfile(enemy, me, context) {
-  if(!enemy.canAttack(me) ||
-     (!enemy.canSee(me) && enemy._attackedBy !== me) ||
-     !_.some(enemy.behaviors, behavior =>
-       behavior.constructor.name === 'AttacksBehavior'
-     )) {
-    return null;
-  }
+  const blasts = deathBlasts(enemy);
+
+  const attacks =
+    enemy.canAttack(me) &&
+    (enemy.canSee(me) || enemy._attackedBy === me) &&
+    _.some(enemy.behaviors, behavior =>
+      behavior.constructor.name === 'AttacksBehavior'
+    );
+
+  if(!attacks && !blasts.length) return null;
 
   function summarize(candidate) {
     const estimate = context.estimator.estimate(
@@ -739,15 +774,21 @@ function threatProfile(enemy, me, context) {
     };
   }
 
-  const groups = equippedGroups(enemy).map(group => {
-    const choices = group.primary.slice();
+  const groups = attacks
+    ? equippedGroups(enemy).map(group => {
+        const choices = group.primary.slice();
 
-    if(group.fallback) choices.push(group.fallback);
+        if(group.fallback) {
+          choices.push(group.fallback);
+        }
 
-    return choices.map(summarize);
-  });
+        return choices.map(summarize);
+      })
+    : [];
 
-  const inventory = inventoryOptions(enemy).map(summarize);
+  const inventory = attacks
+    ? inventoryOptions(enemy).map(summarize)
+    : [];
 
   function speed(entity) {
     return Math.max(
@@ -761,40 +802,56 @@ function threatProfile(enemy, me, context) {
     enemy,
     groups,
     inventory,
+    blasts,
     turns: Math.max(
       1, Math.ceil(speed(enemy) / speed(me))
     )
   };
 }
 
-function potentialDamage(profile, separation) {
+function potentialDamage(
+  profile, separation, includeBlast = true
+) {
   const reach = separation - (profile.turns - 1);
 
-  function maximum(choices) {
-    return choices.reduce((max, choice) =>
-      choice.range >= reach
-        ? Math.max(max, choice.damage)
-        : max,
-      0
-    );
+  function maximum(choices, suicidal) {
+    return choices.reduce((max, choice) => {
+      if((choice.attack === 'explode') !== suicidal) {
+        return max;
+      }
+
+      if(choice.range < reach) return max;
+
+      return Math.max(max, choice.damage);
+    }, 0);
   }
 
   const equippedDamage = profile.groups.reduce(
-    (sum, group) => sum + maximum(group), 0
+    (sum, group) =>
+      sum + maximum(group, false),
+    0
   );
 
-  return Math.max(
+  const repeatable = Math.max(
     equippedDamage,
-    maximum(profile.inventory)
+    maximum(profile.inventory, false)
   ) * profile.turns;
-}
 
-function dangerAt(profiles, position) {
-  return profiles.reduce((sum, profile) =>
-    sum + potentialDamage(
-      profile, distance(profile.enemy, position)
-    ), 0
+  // A successful damaging suicide attack can only
+  // occur once, regardless of the attacker's speed.
+  const suicidal = Math.max(
+    0,
+    maximum(profile.inventory, true),
+    ...profile.groups.map(group =>
+      maximum(group, true)
+    )
   );
+
+  const blast = includeBlast
+    ? blastDamageAt(profile.blasts, separation)
+    : 0;
+
+  return repeatable + suicidal + blast;
 }
 
 // ==========================================================
@@ -887,6 +944,22 @@ export function isRetreating(me) {
   return stateFor(me).retreating;
 }
 
+function endRetreat(me, state, reason, data = {}) {
+  if(state.retreating) {
+    decision(me, 'retreat-end', Object.assign({
+      reason,
+      duration: state.retreatStarted == null
+        ? null
+        : me.currentTurn - state.retreatStarted
+    }, data));
+  }
+
+  state.retreating = false;
+  state.retreatStarted = null;
+  state.lastRetreat = null;
+  state.lastCorneredLog = null;
+}
+
 export function retreat(me) {
   const context = contextFor(me);
   const state = stateFor(me);
@@ -896,8 +969,7 @@ export function retreat(me) {
     .filter(profile => !!profile);
 
   if(!threats.length) {
-    state.retreating = false;
-    state.lastRetreat = null;
+    endRetreat(me, state, 'no-visible-threats');
     return false;
   }
 
@@ -905,12 +977,19 @@ export function retreat(me) {
 
   const totalPotential = threats.reduce(
     (sum, profile) =>
-      sum + potentialDamage(profile, 0),
+      sum +
+      potentialDamage(profile, 0, false) +
+      blastDamageAt(
+        profile.blasts,
+        distance(profile.enemy, me)
+      ),
     0
   );
 
   if(currentRisk >= me.hp.cur) {
     if(!state.retreating) {
+      state.retreatStarted = me.currentTurn;
+
       decision(me, 'retreat-start', {
         currentRisk,
         totalPotential,
@@ -923,7 +1002,8 @@ export function retreat(me) {
             profile, distance(profile.enemy, me)
           ),
           equippedAttacks: profile.groups,
-          inventoryAttacks: profile.inventory
+          inventoryAttacks: profile.inventory,
+          deathBlasts: profile.blasts
         }))
       });
       MessageQueue.add({
@@ -939,8 +1019,10 @@ export function retreat(me) {
   }
 
   if(state.retreating && me.hp.cur > totalPotential) {
-    state.retreating = false;
-    state.lastRetreat = null;
+    endRetreat(me, state, 'risk-below-health', {
+      currentRisk,
+      totalPotential
+    });
   }
 
   if(!state.retreating) return false;

@@ -6,7 +6,7 @@ import SkillThresholds from '../constants/skill-thresholds';
 import MessageQueue, { MessageTypes } from '../display/message-handler';
 import { createCombatEstimator } from './combat-math';
 
-export const RULESET = 'cooperative-ammo-1';
+export const RULESET = 'blast-aware-1';
 
 export function isHero(entity) {
   return !!(entity && entity._combatReady);
