@@ -655,14 +655,31 @@ export default class Character extends Entity {
   getAttacks() {
     const baseAttacks = this.attacks || [];
     const racialAttacks = baseAttacks.concat(this.raceInst.attacks);
-    let attacks = racialAttacks.concat(_(this.equipment).values().flatten().filter((item) => item.canUse(this) && item.attacks).pluck('attacks').flatten().value());
-    if(attacks.length === 0) attacks = [Attacks.Unarmed()];
-    const inventoryAttacks = _(this.inventory).filter((item) => item.canUse(this) && item.attacks).pluck('attacks').flatten().value();
 
-    // all melee attacks are valid, but only one ranged inventory attack can be used
+    let attacks = racialAttacks.concat(
+      _(this.equipment)
+        .values()
+        .flatten()
+        .filter(item => item.attacks && item.canUse(this))
+        .pluck('attacks')
+        .flatten()
+        .value()
+    );
+
+    if(!attacks.length) attacks = [Attacks.Unarmed()];
+
     const usableAttacks = _.filter(attacks, atk => atk.canUse(this));
+
     if(usableAttacks.length) return usableAttacks;
-    return _.compact([_(inventoryAttacks).filter((atk) => atk.canUse(this)).sample()]);
+
+    const inventoryAttacks = _(this.inventory)
+      .filter(item => item.attacks && item.canUse(this))
+      .pluck('attacks')
+      .flatten()
+      .filter(atk => atk.canUse(this))
+      .value();
+
+    return _.compact([_.sample(inventoryAttacks)]);
   }
 
   canSee(entity) {
