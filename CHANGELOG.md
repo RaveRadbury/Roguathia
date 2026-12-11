@@ -16,6 +16,9 @@
 * **ai:** wandering heroes can swap positions when otherwise trapped.
 * **ai:** heroes unequip ranged weapons without ammunition.
 * **ai:** healing spell selection accounts for missing HP.
+* **ai:** coordinate physical ammunition acquisition between mutually visible heroes according to Shot proficiency.
+* **ai:** give less-developed heroes priority when competing for ammunition within the same proficiency rank.
+* **ai:** apply ammunition ownership rules to ordinary pickups, exploration targets and dedicated recovery.
 
 ### Gameplay
 
@@ -64,6 +67,7 @@
 * **logging:** attribute experience gains to their sources and record level-up resource restoration.
 * **logging:** record actual healing, overhealing, allied healing and lifetime regeneration totals.
 * **logging:** record combat outcomes with attacker, target, weapon and launcher identities.
+* **logging:** record ammunition deference and hero position exchanges with their participants and purposes.
 
 ### Bug Fixes
 
@@ -79,6 +83,7 @@
 * **ui:** removed rigid minimum-width constraints.
 * **ui:** eliminated excessive empty upgrade and character panel space on narrow displays.
 * **ai:** prevent heroes from selecting or executing launcher-dependent ammunition attacks without compatible equipped launchers.
+* **ai:** prevent reciprocal ammunition recovery swaps and collect ammunition immediately upon arrival.
 
 ### Performance
 

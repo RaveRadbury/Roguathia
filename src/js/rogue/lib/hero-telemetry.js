@@ -3,12 +3,10 @@ import GameState from '../init/gamestate';
 import ConductCalc from '../constants/conducts';
 import Settings from '../constants/settings';
 import SkillThresholds from '../constants/skill-thresholds';
-import MessageQueue, {
-  MessageTypes
-} from '../display/message-handler';
+import MessageQueue, { MessageTypes } from '../display/message-handler';
 import { createCombatEstimator } from './combat-math';
 
-export const RULESET = 'projectiles-1';
+export const RULESET = 'cooperative-ammo-1';
 
 export function isHero(entity) {
   return !!(entity && entity._combatReady);

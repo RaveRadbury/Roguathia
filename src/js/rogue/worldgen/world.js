@@ -6,6 +6,7 @@ import Dungeon from './maptypes/dungeon';
 import GameState from '../init/gamestate';
 import ItemGenerator from './item-generator';
 import Log from '../lib/logger';
+import { telemetry } from '../lib/hero-telemetry';
 
 const badTile = new Tiles.Void();
 
@@ -356,7 +357,7 @@ export default class World {
     );
   }
 
-  swapHeroes(first, second) {
+  swapHeroes(first, second, reason = 'movement') {
     if(!this.canSwapHeroes(first, second)) return false;
 
     const { x, y, z } = first;
@@ -384,6 +385,20 @@ export default class World {
 
     first._path = first.rebuildPathingMap();
     second._path = second.rebuildPathingMap();
+
+    telemetry(first, 'hero-swap', {
+      reason,
+      firstId: first.__id,
+      secondId: second.__id,
+      firstName: first.name,
+      secondName: second.name,
+      firstTurn: first.currentTurn,
+      secondTurn: second.currentTurn,
+      firstFrom: { x, y },
+      firstTo: { x: first.x, y: first.y },
+      secondFrom: { x: first.x, y: first.y },
+      secondTo: { x: second.x, y: second.y }
+    });
 
     return true;
   }

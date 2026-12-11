@@ -718,12 +718,12 @@ export default class Character extends Entity {
     return path;
   }
 
-  moveTo(x, y) {
+  moveTo(x, y, reason = 'movement') {
     const world = GameState.world;
     const occupant = world.getEntity(x, y, this.z);
 
     if(world.canSwapHeroes(this, occupant)) {
-      return world.swapHeroes(this, occupant);
+      return world.swapHeroes(this, occupant, reason);
     }
 
     return world.moveEntity(this, x, y, this.z);

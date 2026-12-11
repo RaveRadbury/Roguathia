@@ -1032,7 +1032,7 @@ export function retreat(me) {
 
   const previous = { x: me.x, y: me.y };
 
-  if(!me.moveTo(best.first.x, best.first.y)) {
+  if(!me.moveTo(best.first.x, best.first.y, 'retreat')) {
     return false;
   }
 
