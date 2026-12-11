@@ -1111,6 +1111,15 @@ export function recoverAmmo(me) {
     return false;
   }
 
+  decision(me, 'ammunition-recovery', {
+    step: destination.first,
+    destination: {
+      x: destination.x,
+      y: destination.y
+    },
+    pathLength: destination.depth
+  });  
+  
   me.doBehavior('step');
 
   return true;
