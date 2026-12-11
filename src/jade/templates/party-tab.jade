@@ -2,7 +2,7 @@ script(type="text/ng-template", id="party-tab")
   div(fill-height, offset="40")
     .player-block
       .text-center Members
-      .margin-bottom-20(ng-repeat="player in players")
+      .margin-bottom-20(ng-repeat="player in players | filter:hasPlayerData")
         .row
           .col-xs-12
             | {{player.hp.atMin() ? '(DEAD)' : ''}} {{player.name}} the {{player.professionInst.title}}
@@ -30,7 +30,7 @@ script(type="text/ng-template", id="party-tab")
 
     .inventory-block
       uib-tabset(justified="true")
-        uib-tab(ng-repeat="player in players", heading="{{player.name}}")
+        uib-tab(ng-repeat="player in players | filter:hasPlayerData", heading="{{player.name}}")
           div(fill-height, offset="{{inventoryOffset()}}")
             .margin-bottom-20(ng-include="'player-skills'")
             .margin-bottom-20(ng-include="'player-equipment'")

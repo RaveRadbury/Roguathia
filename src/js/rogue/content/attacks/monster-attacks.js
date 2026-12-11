@@ -1,5 +1,5 @@
 
-import * as Behaviors from '../behaviors/_all';
+import { Poisoned, Stunned, Seduced } from '../behaviors/conditions';
 import { Attack } from '../../definitions/attack';
 
 export class Bite extends Attack {}
@@ -12,7 +12,7 @@ export class Poison extends Attack {
     let psn = ``;
     if(extra && !target.hasTrait('PoisonResistance')) {
       psn = ` ${target.name} got poisoned!`;
-      target.addUniqueBehavior(Behaviors.Poisoned());
+      target.addUniqueBehavior(Poisoned());
     }
     return `${owner.name} hit ${target.name} for ${damage} damage!${psn}`;
   }
@@ -27,7 +27,7 @@ export class ElectricTouch extends Attack {
     let zap = ``;
     if(extra) {
       zap = ` ${target.name} got zapped!`;
-      target.addUniqueBehavior(Behaviors.Stunned());
+      target.addUniqueBehavior(Stunned());
     }
     return `${owner.name} hit ${target.name} for ${damage} damage!${zap}`;
   }
@@ -54,7 +54,7 @@ export class SeductiveTouch extends Attack {
     let sed = ``;
     if(extra) {
       sed = ` ${target.name} is seduced!`;
-      target.addUniqueBehavior(Behaviors.Seduced());
+      target.addUniqueBehavior(Seduced());
     }
     return `${owner.name} hit ${target.name} for ${damage} damage!${sed}`;
   }

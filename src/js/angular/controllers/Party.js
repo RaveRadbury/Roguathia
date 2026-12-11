@@ -10,6 +10,9 @@ module.controller('Party', ($scope, $uibModal, $timeout) => {
 
   $scope.countSlotsTaken = (equipment) => _.reduce(equipment, (prev, item) => prev + item.slotsTaken, 0);
 
+  $scope.hasPlayerData = player =>
+    !!(player && player.professionInst && player.raceInst);
+
   $scope.openEditWindow = (player, index) => {
     $uibModal.open({
       templateUrl: 'player-edit',
