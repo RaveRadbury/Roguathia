@@ -151,6 +151,7 @@ export class Attack extends Abstract {
   
   tryHit(owner, target, attackNum, launcherBoost = 0, launcher = null) {
     if(!target || target.hp.atMin() || owner.hp.atMin()) return;
+    if(!canFireProjectile(owner, this, launcher)) return;
 
     const item = this._itemRef;
 
