@@ -8,7 +8,9 @@ import MessageQueue, { MessageTypes } from '../display/message-handler';
 import { getInventoryIndex } from './inventory-index';
 import { createCombatEstimator } from './combat-math';
 import { describeItem } from './hero-telemetry';
-import { canFireProjectile, attackRange } from './projectile-rules';
+import { canFireProjectile, attackRange, isPhysicalProjectile } from './projectile-rules';
+import { createPickupPolicy, collectGroundItems } from './ammo-policy';
+
 const states = new WeakMap();
 
 function decision(me, event, data) {
@@ -52,7 +54,6 @@ function stateFor(me) {
       gearTarget: null,
       retreating: false,
       lastRetreat: null,
-      thrownTypes: Object.create(null)
     };
 
     states.set(me, state);
@@ -421,14 +422,6 @@ export function maintainHeroEquipment(me) {
   }
 
   const index = getInventoryIndex(me);
-
-  index.attacks.forEach(attack => {
-    if(attack.getType() === 'shot') {
-      state.thrownTypes[
-        attack._itemRef.getType()
-      ] = true;
-    }
-  });
 
   const current = me.equipment.hands || [];
 
@@ -808,7 +801,7 @@ function dangerAt(profiles, position) {
 // BOUNDED LOCAL PATHFINDING
 // ==========================================================
 
-function walkArea(me, limit, knownOnly = false, visible = null) {
+function walkArea(me, limit, knownOnly = false, visible = null, allowSwap = () => true) {
   const world = GameState.world;
 
   const visited = Object.create(null);
@@ -855,7 +848,8 @@ function walkArea(me, limit, knownOnly = false, visible = null) {
         const passable = world.isTileEmpty(x, y, me.z) ||
           (
             world.isTilePassable(x, y, me.z, false) &&
-            world.canSwapHeroes(me, occupant)
+            world.canSwapHeroes(me, occupant) &&
+            allowSwap(x, y, occupant)
           );
 
         if(!passable) continue;
@@ -1064,36 +1058,20 @@ export function recoverAmmo(me) {
 
   if(state.retreating) return false;
 
-  const index = getInventoryIndex(me);
-
-  const types = Object.assign(
-    Object.create(null),
-    state.thrownTypes
-  );
-
-  equipped(me).concat(index.launchers).forEach(item => {
-    if(!item.range) return;
-
-    item.range.ammo.forEach(type => {
-      types[type] = true;
-    });
-  });
-
-  if(!Object.keys(types).length) return false;
-
   const context = contextFor(me);
   const visible = context.visible(context.sight);
   const world = GameState.world;
-
+  const pickup = createPickupPolicy(me);
   const targets = Object.create(null);
 
   visible.tiles.forEach(tile => {
-    const items = world.getItemsAt(tile.x, tile.y, me.z);
+    const items = world.getItemsAt(
+      tile.x, tile.y, me.z
+    );
 
     if(_.some(items, item =>
-      types[item.getType()] &&
-      item.charges > 0 &&
-      item.canPickUp(me)
+      isPhysicalProjectile(item) &&
+      pickup.canCollect(item)
     )) {
       targets[coord(tile.x, tile.y)] = true;
     }
@@ -1101,10 +1079,16 @@ export function recoverAmmo(me) {
 
   if(!Object.keys(targets).length) return false;
 
-  // One bounded search, not one path search per arrow.
   const destination = _.find(
     walkArea(
-      me, Math.min(context.sight, 8), true, visible
+      me,
+      Math.min(context.sight, 8),
+      true,
+      visible,
+
+      // Only swap into the ammunition destination itself.
+      // Never repeatedly swap through allies along the route.
+      (x, y) => !!targets[coord(x, y)]
     ),
     node => node.first &&
       targets[coord(node.x, node.y)]
@@ -1112,22 +1096,36 @@ export function recoverAmmo(me) {
 
   if(!destination) return false;
 
+  const from = { x: me.x, y: me.y };
+
   if(!me.moveTo(
     destination.first.x,
-    destination.first.y
+    destination.first.y,
+    'ammunition-recovery'
   )) {
     return false;
   }
 
+  let collected = 0;
+
+  if(me.x === destination.x &&
+     me.y === destination.y) {
+    collected = collectGroundItems(
+      me, isPhysicalProjectile
+    );
+  }
+
   decision(me, 'ammunition-recovery', {
+    from,
     step: destination.first,
     destination: {
       x: destination.x,
       y: destination.y
     },
-    pathLength: destination.depth
-  });  
-  
+    pathLength: destination.depth,
+    collected
+  });
+
   me.doBehavior('step');
 
   return true;

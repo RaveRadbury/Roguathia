@@ -3,6 +3,7 @@ import _ from 'lodash';
 import Behavior, { Priority } from '../../definitions/behavior';
 import GameState from '../../init/gamestate';
 import MessageQueue, { MessageTypes } from '../../display/message-handler';
+import { collectGroundItems } from '../../lib/ammo-policy';
 
 /* retrieve items from the ground */
 class PickUpItemsBehavior extends Behavior {
@@ -11,15 +12,23 @@ class PickUpItemsBehavior extends Behavior {
     this.blacklist = blacklist;
     this.whitelist = whitelist;
   }
+
   act(me) {
-    const items = GameState.world.getItemsAt(me.x, me.y, me.z);
-    _(items).filter(item => item.canPickUp(me)).each(item => {
-      if(this.whitelist.length && !_.contains(this.whitelist, item.getType())) return;
-      if(this.blacklist.length && _.contains(this.blacklist, item.getType())) return;
-      if(GameState.world.removeItem(item) === false) return;
-      me.addToInventory(item);
-      MessageQueue.add({ message: `${me.name} picked up ${item.name}.`, type: MessageTypes.ITEM });
-    }).value();
+    collectGroundItems(me, item => {
+      const type = item.getType();
+
+      if(this.whitelist.length &&
+         !_.contains(this.whitelist, type)) {
+        return false;
+      }
+
+      if(this.blacklist.length &&
+         _.contains(this.blacklist, type)) {
+        return false;
+      }
+
+      return true;
+    });
   }
 }
 

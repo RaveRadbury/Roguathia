@@ -2,6 +2,7 @@
 import _ from 'lodash';
 import Behavior, { Priority } from '../../definitions/behavior';
 import GameState from '../../init/gamestate';
+import { createPickupPolicy } from '../../lib/ammo-policy';
 
 const isTargetBad = (me) => {
   return !me.target || (me.target && me.target.hp.atMin()) || (me.target && me.target.z !== me.z);
@@ -147,6 +148,8 @@ class ExploresDungeonBehavior extends Behavior {
   act(me) {
     if(!me._path) return;
 
+    const pickup = createPickupPolicy(me);
+
     if(!this.targets.length) {
       this.buildListOfTargets(me);
     }
@@ -161,7 +164,7 @@ class ExploresDungeonBehavior extends Behavior {
       }
 
       const items = GameState.world.getItemsAt(target.x, target.y, me.z);
-      return _.some(items, item => item.canPickUp(me));
+      return _.some(items, pickup.canCollect);
     });
 
     const meSight = me.getSight();
@@ -179,7 +182,7 @@ class ExploresDungeonBehavior extends Behavior {
       me.x, me.y, me.z, meSight, tile => {
         const items = GameState.world.getItemsAt(tile.x, tile.y, me.z);
 
-        return _.some(items, item => item.canPickUp(me));
+        return _.some(items, pickup.canCollect);
       }
     );
 
