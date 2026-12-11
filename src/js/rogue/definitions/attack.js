@@ -82,23 +82,54 @@ export class Attack extends Abstract {
   }
   
   animate(owner, target, callback) {
-    if(!this.glyph) return callback();
+  if(!this.glyph) return callback();
 
-    const game = GameState.game;
-    const engine = game.engine;
+  const game = GameState.game;
 
-    const canPass = (x, y) => {
-      const entity = GameState.world.getEntity(x, y, owner.z);
-      const isAttackable = entity && owner.canAttack(entity);
-      const isMe = owner.x === x && owner.y === y;
-      return GameState.world.isTilePassable(x, y, owner.z, false) || isMe || isAttackable;
-    };
-    const astar = new ROT.Path.AStar(target.x, target.y, canPass, { topology: 8 });
+  const canPass = (x, y) => {
+    const entity = GameState.world.getEntity(x, y, owner.z);
+    const isAttackable = entity && owner.canAttack(entity);
+    const isMe = owner.x === x && owner.y === y;
 
-    let path = [];
-    const pathCallback = function(x, y) {
-      path.push({ x, y });
-    };
+    return GameState.world.isTilePassable(
+      x, y, owner.z, false
+    ) || isMe || isAttackable;
+  };
+
+  const astar = new ROT.Path.AStar(
+    target.x, target.y, canPass, { topology: 8 }
+  );
+
+  const path = [];
+
+  astar.compute(owner.x, owner.y, (x, y) => {
+    path.push({ x, y });
+  });
+
+  path.shift();
+
+  if(!path.length) {
+    path.push({ x: owner.x, y: owner.y });
+  }
+
+  const projectile = new Projectile(this.glyph);
+
+  projectile.z = owner.z;
+  projectile.x = path[0].x;
+  projectile.y = path[0].y;
+
+  const landing = path[path.length - 1];
+
+  game.queueProjectile(projectile, path);
+
+  // Resolve gameplay immediately.
+  // The animation is purely visual.
+  return callback({
+    x: landing.x,
+    y: landing.y,
+    z: owner.z
+  });
+}
     
     astar.compute(owner.x, owner.y, pathCallback);
 

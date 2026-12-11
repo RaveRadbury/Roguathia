@@ -9,7 +9,62 @@ import ChangeTitle from '../../lib/page-title';
 import { getPanes, drawDividers, drawLine } from '../layout';
 import { getIdentityParts, drawParts, fitFields } from '../hud';
 
+const projectileCells = new Map();
+let paintedProjectileCells = [];
+
+const projectileKey = (x, y, z) =>
+  `${z}:${x}:${y}`;
+
 export class GameScreen extends Screen {
+
+  static beginProjectileFrame() {
+    projectileCells.clear();
+    paintedProjectileCells = [];
+  }
+
+  static drawProjectileOverlay(display) {
+    // Restore cells occupied during the previous frame.
+    paintedProjectileCells.forEach(cell => {
+      display.draw(
+        cell.x,
+        cell.y,
+        cell.glyph,
+        cell.fg,
+        cell.bg
+      );
+    });
+
+    paintedProjectileCells = [];
+
+    const painted = new Set();
+
+    GameState.projectiles.forEach(projectile => {
+      const key = projectileKey(
+        projectile.x,
+        projectile.y,
+        projectile.z
+      );
+
+      const cells = projectileCells.get(key);
+
+      if(!cells) return;
+
+      cells.forEach(cell => {
+        display.draw(
+          cell.x,
+          cell.y,
+          projectile.glyph.key,
+          projectile.glyph.fg,
+          cell.bg
+        );
+
+        if(!painted.has(cell)) {
+          painted.add(cell);
+          paintedProjectileCells.push(cell);
+        }
+      });
+    });
+  }
 
   static getScreenOffsets(
     centerPoint = GameState.players[0],
@@ -59,9 +114,6 @@ export class GameScreen extends Screen {
 
     let cache = {};
     _.each(['Telepathy', 'Clairvoyance', 'Warning'], (trait) => cache[trait] = centerPoint.getTraitValue(trait));
-
-    let projectileCache = {};
-    _.each(GameState.projectiles, (proj) => projectileCache[`${proj.x},${proj.y}`] = proj);
 
     let lightingCache = {};
 
@@ -150,12 +202,6 @@ export class GameScreen extends Screen {
           }
         }
 
-        const projectile = projectileCache[`${x},${y}`];
-        if(baseIsVisible && projectile) {
-          glyph = projectile.glyph;
-          foreground = glyph.fg;
-        }
-
         // visible things have a black background
         if(baseIsVisible) {
           background = ROT.Color.fromString('#333');
@@ -171,13 +217,47 @@ export class GameScreen extends Screen {
           foreground = '#555';
         }
 
-        display.draw(gameOffset.x + x - offset.x, gameOffset.y + y - offset.y, glyph.key, foreground, ROT.Color.toRGB(background));
+        const screenX = gameOffset.x + x - offset.x;
+        const screenY = gameOffset.y + y - offset.y;
+        const bg = ROT.Color.toRGB(background);
+
+        display.draw(
+          screenX,
+          screenY,
+          glyph.key,
+          foreground,
+          bg
+        );
+
+        // Single-player messages and HUD occupy map rows.
+        // Never paint projectiles over those regions.
+        const outsideHUD =
+          this !== SingleGameScreen ||
+          (
+            screenY >= 3 &&
+            screenY < Settings.screen.height - 3
+          );
+
+        if(baseIsVisible && outsideHUD) {
+          const key = projectileKey(x, y, zLevel);
+
+          if(!projectileCells.has(key)) {
+            projectileCells.set(key, []);
+          }
+
+          projectileCells.get(key).push({
+            x: screenX,
+            y: screenY,
+            glyph: glyph.key,
+            fg: foreground,
+            bg
+          });
+        }
 
       }
     }
 
     cache = null;
-    projectileCache = null;
     lightingCache = null;
   }
 

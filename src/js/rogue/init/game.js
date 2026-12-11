@@ -156,10 +156,98 @@ export default class Game {
     return timer;
   }
 
+  queueProjectile(projectile, path) {
+    if(!this.currentScreen ||
+      !this.currentScreen.drawProjectileOverlay ||
+      document.hidden) {
+      return;
+    }
+
+    projectile.path = path;
+    projectile.startedAt = window.performance.now();
+
+    projectile.duration = Math.min(
+      140,
+      Math.max(45, path.length * 18)
+    );
+
+    // Limit cosmetic work, never actual combat.
+    if(GameState.projectiles.length >= 64) {
+      GameState.projectiles.shift();
+    }
+
+    GameState.projectiles.push(projectile);
+
+    if(this.projectileFrame === null) {
+      this.projectileFrame = window.requestAnimationFrame(
+        timestamp => this.advanceProjectiles(timestamp)
+      );
+    }
+  }
+
+  advanceProjectiles(timestamp) {
+    this.projectileFrame = null;
+
+    if(GameState.game !== this) return;
+
+    if(!this.display ||
+      !this.currentScreen ||
+      !this.currentScreen.drawProjectileOverlay) {
+      GameState.projectiles = [];
+      return;
+    }
+
+    GameState.projectiles = GameState.projectiles.filter(
+      projectile => {
+        const elapsed = Math.max(
+          0, timestamp - projectile.startedAt
+        );
+
+        if(elapsed >= projectile.duration) {
+          return false;
+        }
+
+        const progress = elapsed / projectile.duration;
+
+        const index = Math.min(
+          projectile.path.length - 1,
+          Math.floor(progress * projectile.path.length)
+        );
+
+        const position = projectile.path[index];
+
+        projectile.x = position.x;
+        projectile.y = position.y;
+
+        return true;
+      }
+    );
+
+    this.currentScreen.drawProjectileOverlay(this.display);
+
+    if(GameState.projectiles.length) {
+      this.projectileFrame = window.requestAnimationFrame(
+        next => this.advanceProjectiles(next)
+      );
+    }
+  }
+
   refresh() {
-    if(!this.display) return;
+    if(!this.display || !this.currentScreen) return;
+
+    if(this.currentScreen.beginProjectileFrame) {
+      this.currentScreen.beginProjectileFrame();
+    }
+
     this.display.clear();
+
     this.currentScreen.render(this.display);
+
+    if(this.currentScreen.drawProjectileOverlay) {
+      this.currentScreen.drawProjectileOverlay(
+        this.display
+      );
+    }
   }
   
   gameOver() {
@@ -286,6 +374,12 @@ export default class Game {
   }
 
   cleanUp() {
+    if(this.projectileFrame !== null) {
+      window.cancelAnimationFrame(this.projectileFrame);
+      this.projectileFrame = null;
+    }
+
+    GameState.projectiles = [];
     if(this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
@@ -302,7 +396,7 @@ export default class Game {
 
     this.displayArea = null;    
     _.each(this.timers, timer => clearTimeout(timer));
-    this.timers = [];
+    this.projectileFrame = null;
 
     if(this.currentScreen) {
       this.currentScreen.exit(this.display);

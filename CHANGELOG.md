@@ -61,6 +61,12 @@
 * **ui:** eliminated excessive empty upgrade and character panel space on narrow displays.
 
 ### Performance
+* Decoupled projectile animations from combat resolution.
+* Projectile animations no longer lock the game engine.
+* Added a shared, frame-based projectile animation system.
+* Projectile rendering updates only affected display cells.
+* Bounded simultaneous cosmetic projectile animations.
+* Removed projectile-induced full-screen redraws.
 
 * **display:** responsive resizing reuses the existing shared ROT.js display.
 * **display:** tile rendering skips coordinates beyond actual dungeon boundaries.
