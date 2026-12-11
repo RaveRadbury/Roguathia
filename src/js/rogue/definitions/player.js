@@ -197,6 +197,8 @@ export default class Player extends Character {
   }
   
   die(killer) {
+    if(!super.die(killer)) return false;
+
     telemetry(this, 'hero-death-report', {
       conquest: Object.assign({}, this.conquest),
       conducts: conductReport(this),
